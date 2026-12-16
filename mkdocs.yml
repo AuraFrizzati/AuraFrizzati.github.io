@@ -1,0 +1,49 @@
+site_name: Aura Frizzati | Data Engineering
+site_url: https://aurafrizzati.github.io
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - toc.integrate
+    - content.code.copy
+    - content.code.annotate
+
+nav:
+  - Home: index.md
+  - Deep Dives:
+      - GCP Cloud Run:
+          - Overview & Architecture: guides/gcp-cloud-run/index.md
+          - Container & Code: guides/gcp-cloud-run/container-setup.md
+  - Blog:
+      - blog/index.md
+
+plugins:
+  - search
+  - blog
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
