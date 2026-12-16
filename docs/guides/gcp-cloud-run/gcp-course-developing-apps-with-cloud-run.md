@@ -44,7 +44,8 @@ A Cloud Run service provides you with the infrastructure required to run a relia
 Cloud Run supports **secure HTTPS requests** to your application and:
 
 - Provisions a valid **TLS (Transport Layer Security) certificate** and an **HTTPS endpoint** to support HTTPS requests. The endpoint is on a unique subdomain of the `*.run.app` domain. If necessary, you can configure a custom domain for your service.
-- Handles incoming requests, decrypts and forwards them to your application.
+- **Handles incoming requests**, decrypts and forwards them to your application.
+    - The **Cloud Run Proxy** is the **managed front-end reverse proxy **(powered by Google Front End / Envoy) that sits in front of your container instances and handles all incoming network traffic before it ever reaches your application code.
 - Supports **WebSockets**, **HTTP/2** and **gRPC**:
     * **HTTP/2:** Upgrades standard HTTP by multiplexing multiple concurrent requests over a single TCP connection with header compression—ideal for high-throughput REST APIs.
     * **WebSockets:** Establishes a persistent, two-way (full-duplex) connection where both client and server can push messages in real time—useful for live dashboards and streaming telemetry.
@@ -129,3 +130,89 @@ flowchart LR
 - **Serverless**: Cloud Run is serverless, so you don't have to worry about infrastructure provisioning and management
 - **Supports continuous delivery of code**: Cloud Run supports Continuous Integration and Delivery with source code repositories such as GitHub, BitBucket or Google Cloud Source Repositories.
 - **Pay-per-use pricing for services**
+
+
+### **1.6 Invoking Cloud Run**
+
+A Cloud Run Service can be invoked in the following ways:
+
+- **Send HTTPS requests to trigger a Cloud Run service**: you can send HTTPS requests to trigger a Cloud Run service at a stabkle HTTPS URL. Some use cases include:
+    - Custom RESTful web API
+    - Private microservice
+    - HTTP middleware or reverse proxy for your web applications
+    - Prepackaged web application
+- **Use gRPC to connect Cloud Run services with other services**: for example, you can use gRPC to provide simple, high-performance communication between internal microservices. **gRPC** is a **high-performance communication framework** built on HTTP/2 that l**ets one service call functions on another service directly** using compact binary Protocol Buffers instead of slower JSON over REST. gRPC is a good option when you:
+    - want to communicate between internal microservices
+    - support high data loads (gRPC uses protocol buffers which are up to 7 times faster than REST calls)
+    - need only a simple service definition and you don't want to write a full client library
+    - use streaming gRPCs in your gRPC server to build more responsive applications and APIs
+- **With WebSockets**: WebSockets applications are supported on Cloud Run with no additional configuration required
+    - A **WebSocket** is a **communication protocol** that keeps a **single, persistent connection open between a client and a server** so **both can send data to each other in real time** without repeatedly opening new HTTP requests.
+- **Push messages from PubSub**: you can use Pub/Sub to **push messages to the endpoint of your Cloud Run service**, where the **messages are then delivered to containers as HTTP requests**. Possible use cases:
+    - Transforming data after receiving an event upon a file upload to a GCS bucket
+    - Processing you GCP operations suite logs with Cloud Run by exporting them to Pub/Sub
+    - Publishing and processing your own custom events from your Cloud Run services
+- **Use Cloud Scheduler to run a Cloud Run service on a schedule**: you can use Cloud Scheduler to securely trigger a Cloud Run service on a schedule. This is similar to using cron jobs. Use cases include:
+    - Performing backups regularly
+    - Performing recurrent administration tasks, such as regenerating a sitemap or deleting old data, content, configurations, synchornisations or revisions
+    - Generating bills or other documents
+- **Use Cloud Tasks for executing asynchronous tasks**: you can securely [schedule a task](https://docs.cloud.google.com/run/docs/triggering/using-tasks?hl=en) to be asynchronously processed by a Cloud Run service.
+- **Trigger a Cloud Run services with events from Eventarc**: you can use [**Eventarc**](https://cloud.google.com/blog/products/serverless/build-event-driven-applications-in-cloud-run) to trigger Cloud Run events from various Google Cloud sources. For example you can:
+    - Use a GCS event (through Cloud Audit Logs) to trigger a data processing pipeline
+    - Use a BigQuery event (through Cloud Audit Logs) to initiate downstream processing in Cloud Run each time a job is completed.
+
+```mermaid
+flowchart LR
+    U1(["• Pre-packaged web app<br/>• 3rd party services<br/>• Private microservices<br/>• Middleware"])
+    U2(["• Connect internal microservices<br/>• High loads of data (Faster than REST)"])
+    U3(["Other Google Cloud services"])
+    U4(["• Backup<br/>• Recurrent admin tasks (sync data)<br/>• Generating docs (bills)"])
+    U5(["• Events from Google Cloud & 3rd party<br/>• Events in CloudEvents format"])
+    U6(["📱 Mobile Apps"])
+
+    T1["☁️ <b>Webhook</b> (https://)"]
+    T2["⚡ <b>gRPC</b>"]
+    T3["📨 <b>Pub/Sub</b>"]
+    T4["⏰ <b>Cloud Scheduler</b>"]
+    T5["🔄 <b>Eventarc</b>"]
+    T6["🔥 <b>Firebase</b>"]
+
+    CR(("🚀<br/><b>CLOUD RUN</b>"))
+
+    U1 --> T1
+    U2 --> T2
+    U3 --> T3
+    U4 --> T4
+    U5 --> T5
+    U6 --> T6
+
+    T1 -.-> CR
+    T2 -.-> CR
+    T3 -.-> CR
+    T4 -.-> CR
+    T5 -.->|Events| CR
+    T6 -.-> CR
+
+    style CR fill:#e8f0fe,stroke:#1e8e3e,stroke-width:3px,color:#111111
+    style T1 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T2 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T3 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T4 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T5 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T6 fill:#ffffff,stroke:#f29900,stroke-width:1.5px,color:#111111
+    style U1 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U2 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U3 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U4 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U5 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U6 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+```
+
+***How does Cloud Run work? (Invoke / Triggers):** Cloud Run services can be invoked synchronously via HTTPS Webhooks, gRPC, or Firebase Hosting, or triggered asynchronously via Pub/Sub, Cloud Scheduler, and Eventarc.*
+
+
+### **1.7 Summary**
+
+- Cloud Run is a managed serverless product on GCP that runs and autoscales containers on-demand
+- You can deploy any containerised application that handles web requests
+- Cloud Run handles HTTPS requests to your application
