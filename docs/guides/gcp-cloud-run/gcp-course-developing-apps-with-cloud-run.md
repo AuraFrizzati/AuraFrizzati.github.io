@@ -20,14 +20,12 @@ Cloud Run provides a **fully-managed compute** to **run containers**, simplifyin
 
 ```mermaid
 flowchart LR
-    subgraph CloudRunCard["<b>What is Cloud Run?</b><br/><i>Fully Managed Compute Environment to Deploy & Scale Containerized Apps</i>"]
-        direction LR
-        C["📦<br/><b>CONTAINER</b>"] -->|Deploy & Scale| CR(("🚀<br/><b>CLOUD RUN</b>"))
-        CR --> H["🖥️<br/><b>HTTPS</b><br/>https://"]
-    end
+    C["📦<br/><b>CONTAINER</b>"] -->|Deploy & Scale| CR(("🚀<br/><b>CLOUD RUN</b>"))
+    CR --> H["🖥️<br/><b>HTTPS</b><br/>https://"]
 
-    style CloudRunCard fill:#fffdf7,stroke:#333,stroke-width:2px
-    style C fill:#ffffff,stroke:#333,stroke-width:1.5px
-    style CR fill:#e8f0fe,stroke:#f9ab00,stroke-width:2.5px
-    style H fill:#ffffff,stroke:#333,stroke-width:1.5px
+    style C fill:#ffffff,stroke:#333,stroke-width:1.5px,color:#111
+    style CR fill:#e8f0fe,stroke:#f9ab00,stroke-width:2.5px,color:#111
+    style H fill:#ffffff,stroke:#333,stroke-width:1.5px,color:#111
 ```
+
+*Figure 1 — **What is Cloud Run?** A fully managed compute environment to deploy and scale containerized apps.*
