@@ -4,10 +4,10 @@ Cloud Run provides a **fully-managed compute** to **run containers**, simplifyin
 
 ## **Learning Objectives**
 
-1. Understand the **fundamentals of Cloud Run**, including the **resource model**, **container lifecycle** and **autoscaling**
-2. **Develop** and **test applications locally** before deploying to Cloud Run
-3. Use **Service Identity** and **IAM** (Identity and Access Management) with Cloud Run
-4. **Integrate** Cloud Run applications with Google Cloud Services
+- Understand the **fundamentals of Cloud Run**, including the **resource model**, **container lifecycle** and **autoscaling**
+- **Develop** and **test applications locally** before deploying to Cloud Run
+- Use **Service Identity** and **IAM** (Identity and Access Management) with Cloud Run
+- **Integrate** Cloud Run applications with Google Cloud Services
 
 
 ## **1. Fundamentals of Cloud Run**
@@ -216,3 +216,43 @@ flowchart LR
 - Cloud Run is a managed serverless product on GCP that runs and autoscales containers on-demand
 - You can deploy any containerised application that handles web requests
 - Cloud Run handles HTTPS requests to your application
+
+---
+
+## **2. Resource Model**
+
+### **2.1 Cloud Run services**
+
+- The **service** is the **main resource of Cloud Run**. Each service is located in a **specific GCP region** where Cloud Run is available
+- Services are a **regional resource** and **container instances** of a service can start in **any zone in the region**. For redundancy, services with high traffic and many container instances are spread out over multiple zones in the region. This means that if Cloud Run is experiencing issues in one zone, your service will continue to serve requests.
+- A given GCP project can run many services in different regions
+- Each service exposes a unique endpoint and automatically scales the underlying infrastructure to handle incoming requests. 
+
+```mermaid
+flowchart LR
+    ReqA[ ] -->|Requests| ServiceA[Service A]
+    ServiceB[Service B] <---|Requests| ReqB[ ]
+
+    subgraph Project [Google Cloud Project]
+        direction LR
+        subgraph Region1 [Region 1]
+            ServiceA
+        end
+        subgraph Region2 [Region 2]
+            ServiceB
+        end
+    end
+
+    %% Styling to match the diagram
+    classDef invisible fill:none,stroke:none,width:0px,height:0px;
+    classDef project fill:#2b7de9,stroke:#1a5bb8,color:#ffffff,font-weight:bold;
+    classDef region fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef service fill:#1e8e3e,stroke:#137333,color:#ffffff,font-weight:bold;
+
+    class ReqA,ReqB invisible;
+    class Project project;
+    class Region1,Region2 region;
+    class ServiceA,ServiceB service;
+```
+
+***Cloud Run services**: Cloud Run services are regional resources deployed within a Google Cloud Project, receiving incoming requests independently in their respective regions (such as Region 1 and Region 2).*
