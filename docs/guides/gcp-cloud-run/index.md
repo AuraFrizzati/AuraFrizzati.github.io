@@ -1,6 +1,8 @@
 # GCP Cloud Run for Data Engineering
 
-Cloud Run lets you execute stateless containers on demand without managing Kubernetes clusters. For data engineers, it is ideal for lightweight ingestion webhooks, dbt Core jobs, and event-driven transformations.
+Cloud Run provides a fully-managed compute to run containers, simplifying running containerised workloads and abstracting away infrastructure management.
+
+
 
 ## Architecture Overview
 
