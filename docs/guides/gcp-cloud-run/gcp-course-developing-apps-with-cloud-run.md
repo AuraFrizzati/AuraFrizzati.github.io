@@ -28,4 +28,104 @@ flowchart LR
     style H fill:#ffffff,stroke:#333,stroke-width:1.5px,color:#111
 ```
 
-*Figure 1 — **What is Cloud Run?** A fully managed compute environment to deploy and scale containerized apps.*
+***What is Cloud Run?** A fully managed compute environment to deploy and scale containerized apps.*
+
+### **1.2 Services and Jobs**
+
+On Cloud Run, your code can either run continuously as a service or as a job. Both services and jobs run in the same environment and can use the same integrations with other services on GCP.
+
+- **Cloud Run services** are used to run code that responds to **web requests** or **events**
+- **Cloud Run jobs** are used to run code that **performs a work (job)** and **quits** when the work is done
+
+### **1.3 Cloud Run supports HTTPS**
+
+A Cloud Run service provides you with the infrastructure required to run a reliable **HTTPS endpoint**. Your responsibility is to make sure your code listens on a **TCP (Transmission Control Protocol) port** and handles **HTTP requests**.
+
+Cloud Run supports **secure HTTPS requests** to your application and:
+
+- Provisions a valid **TLS (Transport Layer Security) certificate** and an **HTTPS endpoint** to support HTTPS requests. The endpoint is on a unique subdomain of the `*.run.app` domain. If necessary, you can configure a custom domain for your service.
+- Handles incoming requests, decrypts and forwards them to your application.
+- Supports **WebSockets**, **HTTP/2** and **gRPC**:
+    * **HTTP/2:** Upgrades standard HTTP by multiplexing multiple concurrent requests over a single TCP connection with header compression—ideal for high-throughput REST APIs.
+    * **WebSockets:** Establishes a persistent, two-way (full-duplex) connection where both client and server can push messages in real time—useful for live dashboards and streaming telemetry.
+    * **gRPC:** A high-performance framework built on HTTP/2 that uses binary **Protocol Buffers** instead of JSON—best for fast, low-latency communication between internal services.
+
+```mermaid
+flowchart LR
+    Client(("👥<br/><b>Client</b>"))
+    URLs["https://*.run.app<br/>https://your.domain"]
+
+    subgraph Service["<b>Cloud Run service</b>"]
+        direction LR
+        Proxy["<b>Cloud Run Proxy</b>"] -->|HTTP| Container["<b>Container instance</b>"]
+    end
+
+    Client -->|"HTTPS<br/><i>Web requests and events</i>"| Proxy
+    URLs -.-> Proxy
+
+    style Client fill:#1e8e3e,stroke:#137333,stroke-width:2px,color:#ffffff
+    style URLs fill:none,stroke:none,color:#137333
+    style Service fill:#f1f3f4,stroke:#dadce0,stroke-width:1.5px,color:#111111
+    style Proxy fill:#1a73e8,stroke:#1557b0,stroke-width:1.5px,color:#ffffff
+    style Container fill:#1a73e8,stroke:#1557b0,stroke-width:1.5px,color:#ffffff
+    linkStyle 2 stroke:#f29900,stroke-width:2px,stroke-dasharray: 5 5
+```
+
+***Cloud Run supports HTTPS:** Incoming HTTPS requests (`*.run.app` or custom domain) terminate TLS at the Cloud Run Proxy and forward over HTTP to the container instance.*
+
+### **1.4 Cloud Run jobs**
+
+- If your **code performs work and then stops** (e.g. a script), you can use Cloud Run to run your code as a **job**.
+- You can execute a job from the **command line using gcloud CLI**, [**schedule a recurring job**](https://docs.cloud.google.com/run/docs/execute/jobs-on-schedule?hl=en) or run it as a [**part of a workflow**](https://docs.cloud.google.com/workflows/docs/tutorials/run/cloud-run?hl=en).
+- A job can start a **single container instance** or **multiple container instances** to run your application code or or job script **in parallel** (completing the job faster). Jobs that run multiple identical container instances are known as **Array jobs**.
+    - For example, you can use an Array job to process multiple image files from Cloud Storage at the same time with multiple container instances.
+
+### **1.5 Running Containers**
+
+- For your service or job to be deployable to Cloud Run, you must package it in a **container image**
+- Running containers ia a major advantage of Cloud Run. You can develop your applications in **any programming language** and run them on Cloud Run, as long as they can be **compiled** to a **64-bit Linux binary** and packaged in a container image
+
+```mermaid
+flowchart LR
+    subgraph Stack["<b>Compiled for Linux 64-bit</b>"]
+        direction TB
+        B1(["Binaries"])
+        B2(["Source code"])
+        B3(["System packages"])
+        B4(["Library dependencies"])
+        B5(["Runtime"])
+    end
+
+    Stack -->|Packaged into| Image["📦<br/><b>Container image</b>"]
+
+    style Stack fill:#f1f3f4,stroke:#dadce0,stroke-width:1.5px,color:#111111
+    style B1 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style B2 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style B3 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style B4 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style B5 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style Image fill:#fbbc04,stroke:#f29900,stroke-width:2px,color:#111111
+```
+
+***Running containers:** Application code, dependencies, and runtime compiled for Linux 64-bit are packaged together into a single container image.*
+
+
+### **1.5 Cloud Run features and benefits**
+
+#### **Features**:
+
+- **Unique HTTPS endpoint for each service**: every Cloud Run service is provided with an HTTPS endpoint on a unique subdomain of the `*.run.app` domain. You can configure custom domains as well.
+- **Fast request-based autoscaling**: Cloud Run is built to rapidly scale out to handle all incoming requests. A service can rapidly scale up to 1000 container instances. If demand decreases, Cloud Run removes idle containers.
+- **Built-in traffic management**: every deployment creates a new immutable revision. You can route incoming traffic to the latest revision or roll back to a previous revision. To perform a gradual rollout, you can also split traffic between multiple revisions at the same time
+- **Private and public services**: a Cloud Run service can be reachable from the internet or you can restrict access.
+- **Access resources in the VPC network**: Cloud Run container instances can reach resources in the Virtual Private Cloud (VPC) network through the [Serverless VPC Access Connector](https://docs.cloud.google.com/run/docs/configuring/connecting-vpc?hl=en).
+
+#### **Benefits**:
+
+- **Integrates with GCP services**: Cloud Run integrates with the broader ecosystem of GCP, which enables you to build full-featured applications. You can use:
+    - Data storage services (Cloud SQL, GCS, Firestore, etc)
+    - Cloud Logging for log ingestion and error reporting
+    - IAM for service identification and authentication
+- **Serverless**: Cloud Run is serverless, so you don't have to worry about infrastructure provisioning and management
+- **Supports continuous delivery of code**: Cloud Run supports Continuous Integration and Delivery with source code repositories such as GitHub, BitBucket or Google Cloud Source Repositories.
+- **Pay-per-use pricing for services**
