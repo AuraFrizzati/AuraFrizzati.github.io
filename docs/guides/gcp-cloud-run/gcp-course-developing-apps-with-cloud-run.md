@@ -256,3 +256,115 @@ flowchart LR
 ```
 
 ***Cloud Run services**: Cloud Run services are regional resources deployed within a Google Cloud Project, receiving incoming requests independently in their respective regions (such as Region 1 and Region 2).*
+
+
+### **2.2 Cloud Run revisions**
+
+- Each deployment of your application container image to Cloud Run creates a revision. A **revision** consists of a **specific container image**, along with the **environment settings**, such as environment variables, memory limits or concurrency value. 
+- Revisions are **immutable**. Once a revision has been created, it cannot be modified. For example, when you deploy a container image to a new Cloud Run service, the first revision is created. If you modify your application code and deploy a different container image to that same service, a second revision is created.
+- Requests to your application are automatically routed as soon as possible to the latest healthy service revision.
+- Each service revision that receives requests is **automatically scaled** with the **number of container instances needed** to handle all these requests. 
+- A **container instance** can receive **many requests at the same time**. With the **concurrency setting**, you can **set the maximum number of requests** that can be sent **in parallel** to a given container instance.
+
+```mermaid
+flowchart LR
+    ReqA[ ] -->|Requests| ServiceA
+    ServiceB <---|Requests| ReqB[ ]
+
+    subgraph Project [Google Cloud Project]
+        direction LR
+        subgraph Region1 [Region 1]
+            subgraph ServiceA [Service A]
+                direction LR
+                RevA2[Revision A2] --> ContA[Container Instances<br/>3x]
+                RevA1[Revision A1]
+            end
+        end
+        subgraph Region2 [Region 2]
+            subgraph ServiceB [Service B]
+                direction RL
+                RevB2[Revision B2] --> ContB[Container Instances<br/>2x]
+                RevB1[Revision B1]
+            end
+        end
+    end
+
+    %% Styling to match the diagram
+    classDef invisible fill:none,stroke:none,width:0px,height:0px;
+    classDef project fill:#2b7de9,stroke:#1a5bb8,color:#ffffff,font-weight:bold;
+    classDef region fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef service fill:#1e8e3e,stroke:#137333,color:#ffffff,font-weight:bold;
+    classDef revision fill:#d2e3fc,stroke:#1a73e8,color:#202124;
+    classDef container fill:#fbbc04,stroke:#e37400,color:#202124,font-weight:bold;
+
+    class ReqA,ReqB invisible;
+    class Project project;
+    class Region1,Region2 region;
+    class ServiceA,ServiceB service;
+    class RevA1,RevA2,RevB1,RevB2 revision;
+    class ContA,ContB container;
+```
+
+***Cloud Run revisions**: Each Cloud Run service consists of immutable revisions (such as Revision A1/A2 and B1/B2). Incoming requests are routed to the active revision (e.g., Revision A2 and B2), which automatically scales out into multiple container instances to handle the workload.*
+
+### **2.3 Cloud Run jobs**
+
+- Each job is located in a specific GCP region
+- A **job** consists of **one or multiple independent tasks** that are **executed in parallel** in a given job execution. Each tasks runs one container instance
+- When a job is executed, a job execution is created in which all job tasks are started. All tasks in a job execution must complete successfully for the job execution to be successfull
+- To **handle task failures**, you can set **timeouts** and **specify the number of retries**
+
+### **2.4 Regions and zones**
+
+- **Cloud Run** is a **regional service** that lets you choose a region where your containers are deployed. 
+- A **region** is a **geographic location** where **cloud resources** are **hosted**.
+- A **region** has **3 or more zones**. A **zone** is a **deployment area** for cloud resources within a region. Zones are considered as single failure domains within a region.
+- Both zones and regions are logical abstractions of underlying physical resources that are provided in one or more data centres.
+- For **high availability**, Cloud Run **distributes your containers over multiple zones in a region**, making your application resislient against the failure of a zone.
+
+```mermaid
+flowchart LR
+    User((User)) -->|Requests| Revision
+
+    subgraph Region [Region]
+        direction LR
+        Revision[Service revision]
+
+        subgraph ZoneA [Zone A]
+            ContA[Container]
+        end
+        subgraph ZoneB [Zone B]
+            ContB[Container]
+        end
+        subgraph ZoneC [Zone C]
+            ContC[Container]
+        end
+
+        Revision --> ContA
+        Revision --> ContB
+        Revision --> ContC
+    end
+
+    %% Styling to match the diagram
+    classDef user fill:#9aa0a6,stroke:#5f6368,color:#ffffff,font-weight:bold;
+    classDef region fill:#e8f0fe,stroke:#aecbfa,color:#202124,font-weight:bold;
+    classDef zone fill:#ffffff,stroke:#dadce0,color:#202124;
+    classDef revision fill:#dadce0,stroke:#9aa0a6,color:#202124;
+    classDef container fill:#fbbc04,stroke:#e37400,color:#202124,font-weight:bold;
+
+    class User user;
+    class Region region;
+    class ZoneA,ZoneB,ZoneC zone;
+    class Revision revision;
+    class ContA,ContB,ContC container;
+```
+
+* **Cloud Run regions and zones**: Cloud Run is a regional resource that automatically spreads a service revision's container instances across multiple zones (such as Zone A, Zone B, and Zone C) within a region for redundancy and high availability.*
+
+### Summary
+
+- The **main resource** in **Cloud Run** is a **service**
+- A **service** consists of **one or more revisions**. Service **revisions** are **immutable**
+- A **service revision** consists of a **specific container image** and **configurations** such as environment variables or concurrency value
+- A **container instance** handles **requests** to a service revision
+- On Cloud Run you can also run your code as a **job** that **performs work** and **quits** when done
