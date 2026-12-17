@@ -45,7 +45,7 @@ Cloud Run supports **secure HTTPS requests** to your application and:
 
 - Provisions a valid **TLS (Transport Layer Security) certificate** and an **HTTPS endpoint** to support HTTPS requests. The endpoint is on a unique subdomain of the `*.run.app` domain. If necessary, you can configure a custom domain for your service.
 - **Handles incoming requests**, decrypts and forwards them to your application.
-    - The **Cloud Run Proxy** is the **managed front-end reverse proxy **(powered by Google Front End / Envoy) that sits in front of your container instances and handles all incoming network traffic before it ever reaches your application code.
+    - The **Cloud Run Proxy** is the **managed front-end reverse proxy** (powered by Google Front End / Envoy) that sits in front of your container instances and handles all incoming network traffic before it ever reaches your application code.
 - Supports **WebSockets**, **HTTP/2** and **gRPC**:
     * **HTTP/2:** Upgrades standard HTTP by multiplexing multiple concurrent requests over a single TCP connection with header compression—ideal for high-throughput REST APIs.
     * **WebSockets:** Establishes a persistent, two-way (full-duplex) connection where both client and server can push messages in real time—useful for live dashboards and streaming telemetry.

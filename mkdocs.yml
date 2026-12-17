@@ -31,6 +31,7 @@ nav:
           - Overview & Architecture: guides/gcp-cloud-run/index.md
           - Container & Code: guides/gcp-cloud-run/container-setup.md
           - Developing Apps with Cloud Run: guides/gcp-cloud-run/gcp-course-developing-apps-with-cloud-run.md
+          - Tutorials: guides/gcp-cloud-run/tutorials.md
   - Blog:
       - blog/index.md
 

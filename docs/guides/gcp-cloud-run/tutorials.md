@@ -1,0 +1,2 @@
+!!! tip "Hands-on Tutorial"
+    Ready to deploy? Follow the step-by-step walkthrough and clone the sample Flask app in [`AuraFrizzati/gcp-tutorials/cloud-run-hello`](https://github.com/AuraFrizzati/gcp-tutorials/tree/main/cloud-run-hello).
