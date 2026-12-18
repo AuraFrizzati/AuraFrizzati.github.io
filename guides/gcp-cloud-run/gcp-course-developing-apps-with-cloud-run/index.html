@@ -1,0 +1,1833 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://aurafrizzati.github.io/guides/gcp-cloud-run/gcp-course-developing-apps-with-cloud-run/">
+      
+      
+        <link rel="prev" href="../container-setup/">
+      
+      
+        <link rel="next" href="../tutorials/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Developing Apps with Cloud Run - Aura Frizzati | Data Engineering</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#developing-applications-with-cloud-run-on-google-cloud" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Aura Frizzati | Data Engineering" class="md-header__button md-logo" aria-label="Aura Frizzati | Data Engineering" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Aura Frizzati | Data Engineering
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Developing Apps with Cloud Run
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+  Deep Dives
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../blog/" class="md-tabs__link">
+          
+  
+  
+  Blog
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Aura Frizzati | Data Engineering" class="md-nav__button md-logo" aria-label="Aura Frizzati | Data Engineering" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Aura Frizzati | Data Engineering
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deep Dives
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deep Dives
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_1" id="__nav_2_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP Cloud Run
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    GCP Cloud Run
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview & Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../container-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container & Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developing Apps with Cloud Run
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developing Apps with Cloud Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#learning-objectives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Learning Objectives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-fundamentals-of-cloud-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Fundamentals of Cloud Run
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Fundamentals of Cloud Run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-what-is-cloud-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 What is Cloud Run?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-services-and-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Services and Jobs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-cloud-run-supports-https" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Cloud Run supports HTTPS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-cloud-run-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Cloud Run jobs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-running-containers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Running Containers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-cloud-run-features-and-benefits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Cloud Run features and benefits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.5 Cloud Run features and benefits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Features:
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#benefits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benefits:
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#16-invoking-cloud-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.6 Invoking Cloud Run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-resource-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Resource Model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Resource Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-cloud-run-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Cloud Run services
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-cloud-run-revisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Cloud Run revisions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-cloud-run-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Cloud Run jobs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-regions-and-zones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Regions and zones
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#summary_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-container-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Container lifecycle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Container lifecycle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-creating-a-cloud-run-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Creating a Cloud Run service
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-handling-requests-to-a-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Handling requests to a service
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-container-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Container lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#container-lifecycle-starting-serving-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Container lifecycle: Starting --&gt; Serving requests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#container-lifecycle-serving-requests-idle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Container lifecycle: Serving requests --&gt; Idle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#container-lifecycle-idle-serving-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Container lifecycle: Idle --&gt; Serving requests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#container-lifecycle-shutting-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Container lifecycle: Shutting down
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#container-lifecycle-stopped" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Container lifecycle: Stopped
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#summary_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Blog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Archive
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Archive
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/archive/2026/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Categories
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Categories
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/category/meta/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meta
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="developing-applications-with-cloud-run-on-google-cloud"><strong>Developing Applications with Cloud Run on Google Cloud</strong></h1>
+<p>Cloud Run provides a <strong>fully-managed compute</strong> to <strong>run containers</strong>, simplifying running containerised workloads and abstracting away infrastructure management.</p>
+<h2 id="learning-objectives"><strong>Learning Objectives</strong></h2>
+<ul>
+<li>Understand the <strong>fundamentals of Cloud Run</strong>, including the <strong>resource model</strong>, <strong>container lifecycle</strong> and <strong>autoscaling</strong></li>
+<li><strong>Develop</strong> and <strong>test applications locally</strong> before deploying to Cloud Run</li>
+<li>Use <strong>Service Identity</strong> and <strong>IAM</strong> (Identity and Access Management) with Cloud Run</li>
+<li><strong>Integrate</strong> Cloud Run applications with Google Cloud Services</li>
+</ul>
+<h2 id="1-fundamentals-of-cloud-run"><strong>1. Fundamentals of Cloud Run</strong></h2>
+<h3 id="11-what-is-cloud-run"><strong>1.1 What is Cloud Run?</strong></h3>
+<ul>
+<li>Cloud Run is a <strong>fully managed compute platform</strong> that lets you <strong>deploy</strong> and <strong>run containers</strong> directly on top of Google's infrastructure</li>
+<li>If you can build a container image of your application code written in any language, you can deploy the application on Cloud Run</li>
+<li>Cloud Run works well with other Google Cloud services</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    C["📦&lt;br/&gt;&lt;b&gt;CONTAINER&lt;/b&gt;"] --&gt;|Deploy &amp; Scale| CR(("🚀&lt;br/&gt;&lt;b&gt;CLOUD RUN&lt;/b&gt;"))
+    CR --&gt; H["🖥️&lt;br/&gt;&lt;b&gt;HTTPS&lt;/b&gt;&lt;br/&gt;https://"]
+
+    style C fill:#ffffff,stroke:#333,stroke-width:1.5px,color:#111
+    style CR fill:#e8f0fe,stroke:#f9ab00,stroke-width:2.5px,color:#111
+    style H fill:#ffffff,stroke:#333,stroke-width:1.5px,color:#111</code></pre>
+<p><em><strong>What is Cloud Run?</strong> A fully managed compute environment to deploy and scale containerized apps.</em></p>
+<h3 id="12-services-and-jobs"><strong>1.2 Services and Jobs</strong></h3>
+<p>On Cloud Run, your code can either run continuously as a service or as a job. Both services and jobs run in the same environment and can use the same integrations with other services on GCP.</p>
+<ul>
+<li><strong>Cloud Run services</strong> are used to run code that responds to <strong>web requests</strong> or <strong>events</strong></li>
+<li><strong>Cloud Run jobs</strong> are used to run code that <strong>performs a work (job)</strong> and <strong>quits</strong> when the work is done</li>
+</ul>
+<h3 id="13-cloud-run-supports-https"><strong>1.3 Cloud Run supports HTTPS</strong></h3>
+<p>A Cloud Run service provides you with the infrastructure required to run a reliable <strong>HTTPS endpoint</strong>. Your responsibility is to make sure your code listens on a <strong>TCP (Transmission Control Protocol) port</strong> and handles <strong>HTTP requests</strong>.</p>
+<p>Cloud Run supports <strong>secure HTTPS requests</strong> to your application and:</p>
+<ul>
+<li>Provisions a valid <strong>TLS (Transport Layer Security) certificate</strong> and an <strong>HTTPS endpoint</strong> to support HTTPS requests. The endpoint is on a unique subdomain of the <code>*.run.app</code> domain. If necessary, you can configure a custom domain for your service.</li>
+<li><strong>Handles incoming requests</strong>, decrypts and forwards them to your application.<ul>
+<li>The <strong>Cloud Run Proxy</strong> is the <strong>managed front-end reverse proxy</strong> (powered by Google Front End / Envoy) that sits in front of your container instances and handles all incoming network traffic before it ever reaches your application code.</li>
+</ul>
+</li>
+<li>Supports <strong>WebSockets</strong>, <strong>HTTP/2</strong> and <strong>gRPC</strong>:<ul>
+<li><strong>HTTP/2:</strong> Upgrades standard HTTP by multiplexing multiple concurrent requests over a single TCP connection with header compression—ideal for high-throughput REST APIs.</li>
+<li><strong>WebSockets:</strong> Establishes a persistent, two-way (full-duplex) connection where both client and server can push messages in real time—useful for live dashboards and streaming telemetry.</li>
+<li><strong>gRPC:</strong> A high-performance framework built on HTTP/2 that uses binary <strong>Protocol Buffers</strong> instead of JSON—best for fast, low-latency communication between internal services.</li>
+</ul>
+</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    Client(("👥&lt;br/&gt;&lt;b&gt;Client&lt;/b&gt;"))
+    URLs["https://*.run.app&lt;br/&gt;https://your.domain"]
+
+    subgraph Service["&lt;b&gt;Cloud Run service&lt;/b&gt;"]
+        direction LR
+        Proxy["&lt;b&gt;Cloud Run Proxy&lt;/b&gt;"] --&gt;|HTTP| Container["&lt;b&gt;Container instance&lt;/b&gt;"]
+    end
+
+    Client --&gt;|"HTTPS&lt;br/&gt;&lt;i&gt;Web requests and events&lt;/i&gt;"| Proxy
+    URLs -.-&gt; Proxy
+
+    style Client fill:#1e8e3e,stroke:#137333,stroke-width:2px,color:#ffffff
+    style URLs fill:none,stroke:none,color:#137333
+    style Service fill:#f1f3f4,stroke:#dadce0,stroke-width:1.5px,color:#111111
+    style Proxy fill:#1a73e8,stroke:#1557b0,stroke-width:1.5px,color:#ffffff
+    style Container fill:#1a73e8,stroke:#1557b0,stroke-width:1.5px,color:#ffffff
+    linkStyle 2 stroke:#f29900,stroke-width:2px,stroke-dasharray: 5 5</code></pre>
+<p><em><strong>Cloud Run supports HTTPS:</strong> Incoming HTTPS requests (<code>*.run.app</code> or custom domain) terminate TLS at the Cloud Run Proxy and forward over HTTP to the container instance.</em></p>
+<h3 id="14-cloud-run-jobs"><strong>1.4 Cloud Run jobs</strong></h3>
+<ul>
+<li>If your <strong>code performs work and then stops</strong> (e.g. a script), you can use Cloud Run to run your code as a <strong>job</strong>.</li>
+<li>You can execute a job from the <strong>command line using gcloud CLI</strong>, <a href="https://docs.cloud.google.com/run/docs/execute/jobs-on-schedule?hl=en"><strong>schedule a recurring job</strong></a> or run it as a <a href="https://docs.cloud.google.com/workflows/docs/tutorials/run/cloud-run?hl=en"><strong>part of a workflow</strong></a>.</li>
+<li>A job can start a <strong>single container instance</strong> or <strong>multiple container instances</strong> to run your application code or or job script <strong>in parallel</strong> (completing the job faster). Jobs that run multiple identical container instances are known as <strong>Array jobs</strong>.<ul>
+<li>For example, you can use an Array job to process multiple image files from Cloud Storage at the same time with multiple container instances.</li>
+</ul>
+</li>
+</ul>
+<h3 id="15-running-containers"><strong>1.5 Running Containers</strong></h3>
+<ul>
+<li>For your service or job to be deployable to Cloud Run, you must package it in a <strong>container image</strong></li>
+<li>Running containers ia a major advantage of Cloud Run. You can develop your applications in <strong>any programming language</strong> and run them on Cloud Run, as long as they can be <strong>compiled</strong> to a <strong>64-bit Linux binary</strong> and packaged in a container image</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    subgraph Stack["&lt;b&gt;Compiled for Linux 64-bit&lt;/b&gt;"]
+        direction TB
+        B1(["Binaries"])
+        B2(["Source code"])
+        B3(["System packages"])
+        B4(["Library dependencies"])
+        B5(["Runtime"])
+    end
+
+    Stack --&gt;|Packaged into| Image["📦&lt;br/&gt;&lt;b&gt;Container image&lt;/b&gt;"]
+
+    style Stack fill:#f1f3f4,stroke:#dadce0,stroke-width:1.5px,color:#111111
+    style B1 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style B2 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style B3 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style B4 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style B5 fill:#1a73e8,stroke:#1557b0,color:#ffffff
+    style Image fill:#fbbc04,stroke:#f29900,stroke-width:2px,color:#111111</code></pre>
+<p><em><strong>Running containers:</strong> Application code, dependencies, and runtime compiled for Linux 64-bit are packaged together into a single container image.</em></p>
+<h3 id="15-cloud-run-features-and-benefits"><strong>1.5 Cloud Run features and benefits</strong></h3>
+<h4 id="features"><strong>Features</strong>:</h4>
+<ul>
+<li><strong>Unique HTTPS endpoint for each service</strong>: every Cloud Run service is provided with an HTTPS endpoint on a unique subdomain of the <code>*.run.app</code> domain. You can configure custom domains as well.</li>
+<li><strong>Fast request-based autoscaling</strong>: Cloud Run is built to rapidly scale out to handle all incoming requests. A service can rapidly scale up to 1000 container instances. If demand decreases, Cloud Run removes idle containers.</li>
+<li><strong>Built-in traffic management</strong>: every deployment creates a new immutable revision. You can route incoming traffic to the latest revision or roll back to a previous revision. To perform a gradual rollout, you can also split traffic between multiple revisions at the same time</li>
+<li><strong>Private and public services</strong>: a Cloud Run service can be reachable from the internet or you can restrict access.</li>
+<li><strong>Access resources in the VPC network</strong>: Cloud Run container instances can reach resources in the Virtual Private Cloud (VPC) network through the <a href="https://docs.cloud.google.com/run/docs/configuring/connecting-vpc?hl=en">Serverless VPC Access Connector</a>.</li>
+</ul>
+<h4 id="benefits"><strong>Benefits</strong>:</h4>
+<ul>
+<li><strong>Integrates with GCP services</strong>: Cloud Run integrates with the broader ecosystem of GCP, which enables you to build full-featured applications. You can use:<ul>
+<li>Data storage services (Cloud SQL, GCS, Firestore, etc)</li>
+<li>Cloud Logging for log ingestion and error reporting</li>
+<li>IAM for service identification and authentication</li>
+</ul>
+</li>
+<li><strong>Serverless</strong>: Cloud Run is serverless, so you don't have to worry about infrastructure provisioning and management</li>
+<li><strong>Supports continuous delivery of code</strong>: Cloud Run supports Continuous Integration and Delivery with source code repositories such as GitHub, BitBucket or Google Cloud Source Repositories.</li>
+<li><strong>Pay-per-use pricing for services</strong></li>
+</ul>
+<h3 id="16-invoking-cloud-run"><strong>1.6 Invoking Cloud Run</strong></h3>
+<p>A Cloud Run Service can be invoked in the following ways:</p>
+<ul>
+<li><strong>Send HTTPS requests to trigger a Cloud Run service</strong>: you can send HTTPS requests to trigger a Cloud Run service at a stabkle HTTPS URL. Some use cases include:<ul>
+<li>Custom RESTful web API</li>
+<li>Private microservice</li>
+<li>HTTP middleware or reverse proxy for your web applications</li>
+<li>Prepackaged web application</li>
+</ul>
+</li>
+<li><strong>Use gRPC to connect Cloud Run services with other services</strong>: for example, you can use gRPC to provide simple, high-performance communication between internal microservices. <strong>gRPC</strong> is a <strong>high-performance communication framework</strong> built on HTTP/2 that l<strong>ets one service call functions on another service directly</strong> using compact binary Protocol Buffers instead of slower JSON over REST. gRPC is a good option when you:<ul>
+<li>want to communicate between internal microservices</li>
+<li>support high data loads (gRPC uses protocol buffers which are up to 7 times faster than REST calls)</li>
+<li>need only a simple service definition and you don't want to write a full client library</li>
+<li>use streaming gRPCs in your gRPC server to build more responsive applications and APIs</li>
+</ul>
+</li>
+<li><strong>With WebSockets</strong>: WebSockets applications are supported on Cloud Run with no additional configuration required<ul>
+<li>A <strong>WebSocket</strong> is a <strong>communication protocol</strong> that keeps a <strong>single, persistent connection open between a client and a server</strong> so <strong>both can send data to each other in real time</strong> without repeatedly opening new HTTP requests.</li>
+</ul>
+</li>
+<li><strong>Push messages from PubSub</strong>: you can use Pub/Sub to <strong>push messages to the endpoint of your Cloud Run service</strong>, where the <strong>messages are then delivered to containers as HTTP requests</strong>. Possible use cases:<ul>
+<li>Transforming data after receiving an event upon a file upload to a GCS bucket</li>
+<li>Processing you GCP operations suite logs with Cloud Run by exporting them to Pub/Sub</li>
+<li>Publishing and processing your own custom events from your Cloud Run services</li>
+</ul>
+</li>
+<li><strong>Use Cloud Scheduler to run a Cloud Run service on a schedule</strong>: you can use Cloud Scheduler to securely trigger a Cloud Run service on a schedule. This is similar to using cron jobs. Use cases include:<ul>
+<li>Performing backups regularly</li>
+<li>Performing recurrent administration tasks, such as regenerating a sitemap or deleting old data, content, configurations, synchornisations or revisions</li>
+<li>Generating bills or other documents</li>
+</ul>
+</li>
+<li><strong>Use Cloud Tasks for executing asynchronous tasks</strong>: you can securely <a href="https://docs.cloud.google.com/run/docs/triggering/using-tasks?hl=en">schedule a task</a> to be asynchronously processed by a Cloud Run service.</li>
+<li><strong>Trigger a Cloud Run services with events from Eventarc</strong>: you can use <a href="https://cloud.google.com/blog/products/serverless/build-event-driven-applications-in-cloud-run"><strong>Eventarc</strong></a> to trigger Cloud Run events from various Google Cloud sources. For example you can:<ul>
+<li>Use a GCS event (through Cloud Audit Logs) to trigger a data processing pipeline</li>
+<li>Use a BigQuery event (through Cloud Audit Logs) to initiate downstream processing in Cloud Run each time a job is completed.</li>
+</ul>
+</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    U1(["• Pre-packaged web app&lt;br/&gt;• 3rd party services&lt;br/&gt;• Private microservices&lt;br/&gt;• Middleware"])
+    U2(["• Connect internal microservices&lt;br/&gt;• High loads of data (Faster than REST)"])
+    U3(["Other Google Cloud services"])
+    U4(["• Backup&lt;br/&gt;• Recurrent admin tasks (sync data)&lt;br/&gt;• Generating docs (bills)"])
+    U5(["• Events from Google Cloud &amp; 3rd party&lt;br/&gt;• Events in CloudEvents format"])
+    U6(["📱 Mobile Apps"])
+
+    T1["☁️ &lt;b&gt;Webhook&lt;/b&gt; (https://)"]
+    T2["⚡ &lt;b&gt;gRPC&lt;/b&gt;"]
+    T3["📨 &lt;b&gt;Pub/Sub&lt;/b&gt;"]
+    T4["⏰ &lt;b&gt;Cloud Scheduler&lt;/b&gt;"]
+    T5["🔄 &lt;b&gt;Eventarc&lt;/b&gt;"]
+    T6["🔥 &lt;b&gt;Firebase&lt;/b&gt;"]
+
+    CR(("🚀&lt;br/&gt;&lt;b&gt;CLOUD RUN&lt;/b&gt;"))
+
+    U1 --&gt; T1
+    U2 --&gt; T2
+    U3 --&gt; T3
+    U4 --&gt; T4
+    U5 --&gt; T5
+    U6 --&gt; T6
+
+    T1 -.-&gt; CR
+    T2 -.-&gt; CR
+    T3 -.-&gt; CR
+    T4 -.-&gt; CR
+    T5 -.-&gt;|Events| CR
+    T6 -.-&gt; CR
+
+    style CR fill:#e8f0fe,stroke:#1e8e3e,stroke-width:3px,color:#111111
+    style T1 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T2 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T3 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T4 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T5 fill:#ffffff,stroke:#1a73e8,stroke-width:1.5px,color:#111111
+    style T6 fill:#ffffff,stroke:#f29900,stroke-width:1.5px,color:#111111
+    style U1 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U2 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U3 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U4 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U5 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111
+    style U6 fill:#f1f8e9,stroke:#34a853,stroke-width:1.5px,color:#111111</code></pre>
+<p><em><strong>How does Cloud Run work? (Invoke / Triggers):</strong> Cloud Run services can be invoked synchronously via HTTPS Webhooks, gRPC, or Firebase Hosting, or triggered asynchronously via Pub/Sub, Cloud Scheduler, and Eventarc.</em></p>
+<h3 id="summary">Summary</h3>
+<ul>
+<li>Cloud Run is a managed serverless product on GCP that runs and autoscales containers on-demand</li>
+<li>You can deploy any containerised application that handles web requests</li>
+<li>Cloud Run handles HTTPS requests to your application</li>
+</ul>
+<hr />
+<h2 id="2-resource-model"><strong>2. Resource Model</strong></h2>
+<h3 id="21-cloud-run-services"><strong>2.1 Cloud Run services</strong></h3>
+<ul>
+<li>The <strong>service</strong> is the <strong>main resource of Cloud Run</strong>. Each service is located in a <strong>specific GCP region</strong> where Cloud Run is available</li>
+<li>Services are a <strong>regional resource</strong> and <strong>container instances</strong> of a service can start in <strong>any zone in the region</strong>. For redundancy, services with high traffic and many container instances are spread out over multiple zones in the region. This means that if Cloud Run is experiencing issues in one zone, your service will continue to serve requests.</li>
+<li>A given GCP project can run many services in different regions</li>
+<li>Each service exposes a unique endpoint and automatically scales the underlying infrastructure to handle incoming requests. </li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    ReqA[ ] --&gt;|Requests| ServiceA[Service A]
+    ServiceB[Service B] &lt;---|Requests| ReqB[ ]
+
+    subgraph Project [Google Cloud Project]
+        direction LR
+        subgraph Region1 [Region 1]
+            ServiceA
+        end
+        subgraph Region2 [Region 2]
+            ServiceB
+        end
+    end
+
+    %% Styling to match the diagram
+    classDef invisible fill:none,stroke:none,width:0px,height:0px;
+    classDef project fill:#2b7de9,stroke:#1a5bb8,color:#ffffff,font-weight:bold;
+    classDef region fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef service fill:#1e8e3e,stroke:#137333,color:#ffffff,font-weight:bold;
+
+    class ReqA,ReqB invisible;
+    class Project project;
+    class Region1,Region2 region;
+    class ServiceA,ServiceB service;</code></pre>
+<p><em><strong>Cloud Run services</strong>: Cloud Run services are regional resources deployed within a Google Cloud Project, receiving incoming requests independently in their respective regions (such as Region 1 and Region 2).</em></p>
+<h3 id="22-cloud-run-revisions"><strong>2.2 Cloud Run revisions</strong></h3>
+<ul>
+<li>Each deployment of your application container image to Cloud Run creates a revision. A <strong>revision</strong> consists of a <strong>specific container image</strong>, along with the <strong>environment settings</strong>, such as environment variables, memory limits or concurrency value. </li>
+<li>Revisions are <strong>immutable</strong>. Once a revision has been created, it cannot be modified. For example, when you deploy a container image to a new Cloud Run service, the first revision is created. If you modify your application code and deploy a different container image to that same service, a second revision is created.</li>
+<li>Requests to your application are automatically routed as soon as possible to the latest healthy service revision.</li>
+<li>Each service revision that receives requests is <strong>automatically scaled</strong> with the <strong>number of container instances needed</strong> to handle all these requests. </li>
+<li>A <strong>container instance</strong> can receive <strong>many requests at the same time</strong>. With the <strong>concurrency setting</strong>, you can <strong>set the maximum number of requests</strong> that can be sent <strong>in parallel</strong> to a given container instance.</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    ReqA[ ] --&gt;|Requests| ServiceA
+    ServiceB &lt;---|Requests| ReqB[ ]
+
+    subgraph Project [Google Cloud Project]
+        direction LR
+        subgraph Region1 [Region 1]
+            subgraph ServiceA [Service A]
+                direction LR
+                RevA2[Revision A2] --&gt; ContA[Container Instances&lt;br/&gt;3x]
+                RevA1[Revision A1]
+            end
+        end
+        subgraph Region2 [Region 2]
+            subgraph ServiceB [Service B]
+                direction RL
+                RevB2[Revision B2] --&gt; ContB[Container Instances&lt;br/&gt;2x]
+                RevB1[Revision B1]
+            end
+        end
+    end
+
+    %% Styling to match the diagram
+    classDef invisible fill:none,stroke:none,width:0px,height:0px;
+    classDef project fill:#2b7de9,stroke:#1a5bb8,color:#ffffff,font-weight:bold;
+    classDef region fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef service fill:#1e8e3e,stroke:#137333,color:#ffffff,font-weight:bold;
+    classDef revision fill:#d2e3fc,stroke:#1a73e8,color:#202124;
+    classDef container fill:#fbbc04,stroke:#e37400,color:#202124,font-weight:bold;
+
+    class ReqA,ReqB invisible;
+    class Project project;
+    class Region1,Region2 region;
+    class ServiceA,ServiceB service;
+    class RevA1,RevA2,RevB1,RevB2 revision;
+    class ContA,ContB container;</code></pre>
+<p><em><strong>Cloud Run revisions</strong>: Each Cloud Run service consists of immutable revisions (such as Revision A1/A2 and B1/B2). Incoming requests are routed to the active revision (e.g., Revision A2 and B2), which automatically scales out into multiple container instances to handle the workload.</em></p>
+<h3 id="23-cloud-run-jobs"><strong>2.3 Cloud Run jobs</strong></h3>
+<ul>
+<li>Each job is located in a specific GCP region</li>
+<li>A <strong>job</strong> consists of <strong>one or multiple independent tasks</strong> that are <strong>executed in parallel</strong> in a given job execution. Each tasks runs one container instance</li>
+<li>When a job is executed, a job execution is created in which all job tasks are started. All tasks in a job execution must complete successfully for the job execution to be successfull</li>
+<li>To <strong>handle task failures</strong>, you can set <strong>timeouts</strong> and <strong>specify the number of retries</strong></li>
+</ul>
+<h3 id="24-regions-and-zones"><strong>2.4 Regions and zones</strong></h3>
+<ul>
+<li><strong>Cloud Run</strong> is a <strong>regional service</strong> that lets you choose a region where your containers are deployed. </li>
+<li>A <strong>region</strong> is a <strong>geographic location</strong> where <strong>cloud resources</strong> are <strong>hosted</strong>.</li>
+<li>A <strong>region</strong> has <strong>3 or more zones</strong>. A <strong>zone</strong> is a <strong>deployment area</strong> for cloud resources within a region. Zones are considered as single failure domains within a region.</li>
+<li>Both zones and regions are logical abstractions of underlying physical resources that are provided in one or more data centres.</li>
+<li>For <strong>high availability</strong>, Cloud Run <strong>distributes your containers over multiple zones in a region</strong>, making your application resislient against the failure of a zone.</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    User((User)) --&gt;|Requests| Revision
+
+    subgraph Region [Region]
+        direction LR
+        Revision[Service revision]
+
+        subgraph ZoneA [Zone A]
+            ContA[Container]
+        end
+        subgraph ZoneB [Zone B]
+            ContB[Container]
+        end
+        subgraph ZoneC [Zone C]
+            ContC[Container]
+        end
+
+        Revision --&gt; ContA
+        Revision --&gt; ContB
+        Revision --&gt; ContC
+    end
+
+    %% Styling to match the diagram
+    classDef user fill:#9aa0a6,stroke:#5f6368,color:#ffffff,font-weight:bold;
+    classDef region fill:#e8f0fe,stroke:#aecbfa,color:#202124,font-weight:bold;
+    classDef zone fill:#ffffff,stroke:#dadce0,color:#202124;
+    classDef revision fill:#dadce0,stroke:#9aa0a6,color:#202124;
+    classDef container fill:#fbbc04,stroke:#e37400,color:#202124,font-weight:bold;
+
+    class User user;
+    class Region region;
+    class ZoneA,ZoneB,ZoneC zone;
+    class Revision revision;
+    class ContA,ContB,ContC container;</code></pre>
+<ul>
+<li><strong>Cloud Run regions and zones</strong>: Cloud Run is a regional resource that automatically spreads a service revision's container instances across multiple zones (such as Zone A, Zone B, and Zone C) within a region for redundancy and high availability.*</li>
+</ul>
+<h3 id="summary_1">Summary</h3>
+<ul>
+<li>The <strong>main resource</strong> in <strong>Cloud Run</strong> is a <strong>service</strong></li>
+<li>A <strong>service</strong> consists of <strong>one or more revisions</strong>. Service <strong>revisions</strong> are <strong>immutable</strong></li>
+<li>A <strong>service revision</strong> consists of a <strong>specific container image</strong> and <strong>configurations</strong> such as environment variables or concurrency value</li>
+<li>A <strong>container instance</strong> handles <strong>requests</strong> to a service revision</li>
+<li>On Cloud Run you can also run your code as a <strong>job</strong> that <strong>performs work</strong> and <strong>quits</strong> when done</li>
+</ul>
+<hr />
+<h2 id="3-container-lifecycle"><strong>3. Container lifecycle</strong></h2>
+<h3 id="31-creating-a-cloud-run-service"><strong>3.1 Creating a Cloud Run service</strong></h3>
+<ul>
+<li>When you <strong>deploy a container image</strong> for the first time to Cloud Run, a <strong>service</strong> and its <strong>first revision</strong> is created.</li>
+<li>You can <strong>deploy a container image</strong> from the <strong>Google Cloud console</strong>, the <strong>gcloud CLI</strong> or from a <strong>YAML configuration file</strong></li>
+<li>Each <strong>service</strong> has a <strong>unique</strong> and <strong>permanent HTTPS endpoint URL</strong> that does not change over time</li>
+<li>In Cloud Run, you interact primarily with a service resource to perform tasks such as deploying a new container image, rolling back to a previous deployed revision and changing configuration settings such as environment variables and scaling </li>
+</ul>
+<h3 id="32-handling-requests-to-a-service"><strong>3.2 Handling requests to a service</strong></h3>
+<ul>
+<li>The <strong>service HTTPS endpoint</strong> is on a <strong>subdomain</strong> of the <strong><code>*.run.app</code> domain</strong></li>
+<li>To <strong>handle requests</strong> that are sent to the service endpoint URL, <strong>Cloud Run starts a container</strong> and forwards the requests to the container</li>
+</ul>
+<h3 id="33-container-lifecycle"><strong>3.3 Container lifecycle</strong></h3>
+<p><a href="https://cloud.google.com/blog/topics/developers-practitioners/lifecycle-container-cloud-run">https://cloud.google.com/blog/topics/developers-practitioners/lifecycle-container-cloud-run</a></p>
+<p>The <strong>relevant states</strong> of a <strong>container</strong> are:</p>
+<ul>
+<li><strong>Starting</strong>: the starting state is when Cloud Run materialises the container image and starts your application</li>
+<li><strong>Serving requests</strong>: This is when your container is handling web requests</li>
+<li><strong>Idle</strong>: the container is idle when is not handling web requests</li>
+<li><strong>Shutting down</strong>: if you handle the shutdown hook, Cloud Run lets you stop your application gracefully</li>
+<li><strong>Stopped</strong>: the final state in the lifecycle is when the container is stopped</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    subgraph Lifecycle [🔄 Container instance lifecycle]
+        direction LR
+
+        Starting["&lt;b&gt;🚀 Starting&lt;/b&gt;&lt;br/&gt;Container&lt;br/&gt;(Initialising)"]
+        Serving["&lt;b&gt;⚡ Serving requests&lt;/b&gt;&lt;br/&gt;Container&lt;br/&gt;(Active CPU)"]
+        Idle["&lt;b&gt;💤 Idle&lt;/b&gt;&lt;br/&gt;Container&lt;br/&gt;(Throttled CPU)"]
+        ShuttingDown["&lt;b&gt;🛑 Shutting down&lt;/b&gt;&lt;br/&gt;Container&lt;br/&gt;(Terminating)"]
+        Stopped["&lt;b&gt;⬛ Stopped&lt;/b&gt;&lt;br/&gt;(Instance removed)"]
+
+        Starting --&gt; Serving
+        Serving -.-&gt; Idle
+        Idle -.-&gt; ShuttingDown
+        ShuttingDown -.-&gt; Stopped
+    end
+
+    %% Updated distinct color palette for each state
+    classDef frame fill:#f8fafc,stroke:#cbd5e1,color:#334155,font-weight:bold;
+    classDef starting fill:#fff7ed,stroke:#f97316,stroke-width:2px,color:#c2410c;
+    classDef serving fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#047857;
+    classDef idle fill:#eff6ff,stroke:#3b82f6,stroke-width:2px,color:#1d4ed8;
+    classDef shuttingdown fill:#fef2f2,stroke:#ef4444,stroke-width:2px,stroke-dasharray:5 5,color:#b91c1c;
+    classDef stopped fill:#f3f4f6,stroke:#6b7280,stroke-width:2px,stroke-dasharray:2 4,color:#374151;
+
+    class Lifecycle frame;
+    class Starting starting;
+    class Serving serving;
+    class Idle idle;
+    class ShuttingDown shuttingdown;
+    class Stopped stopped;</code></pre>
+<p><em><strong>Container instance lifecycle</strong>: A container instance starts up (initialising), transitions to serving requests with active CPU, enters an idle state with reduced/throttled CPU when no requests are active, and eventually shuts down and stops as resources are reclaimed.</em></p>
+<h3 id="container-lifecycle-starting-serving-requests"><strong>Container lifecycle: Starting --&gt; Serving requests</strong></h3>
+<p>The Starting phase begins when Cloud Run pulls a container image and ends when the container starts to serve requests. Starting a container requires 4 steps:</p>
+<ol>
+<li><strong>Downloads and materialises the container image</strong>: Cloud Run creates the container's root file system by materialising the container image</li>
+<li><strong>Runs your application</strong>: once the container file system is ready, Cloud Run runs the entrypoint program of the container (your application)</li>
+<li>
+<p><strong>Waits for your application to accept TCP connections</strong>: while your application is starting, <strong>Cloud Run continuously probe port 8080</strong> to <strong>check whether your application is ready</strong> (you can change the port number if you need to):</p>
+<ul>
+<li>You can configure HTTP, TCP and gRPC startup health check and liveness probes for new and existing Cloud Run services using a YAML file</li>
+<li>
+<p>A startup probe can be used to determine when a container has started and is ready to accept traffic. For more information on setting up these types of probes check this documentation: <a href="https://docs.cloud.google.com/run/docs/configuring/healthchecks?hl=en">https://docs.cloud.google.com/run/docs/configuring/healthchecks</a></p>
+</li>
+<li>
+<p><strong>TCP</strong> (<strong>Transmission Control Protocol</strong>) is a <strong>reliable two way communication link</strong> established <strong>between 2 devices</strong> (e.g. a browser and a server) <strong>over a network before they exchange data</strong>. It ensures that <strong>data</strong> is <strong>broken into packets</strong>, <strong>delivered in the right order</strong> and <strong>without missing pieces</strong>. </p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Forward requests</strong>: once your application starts accepting TCP connections, <strong>Cloud Run forwards incoming web requests to your container</strong>. This ensures that your application only opens the port when it is ready to handle requests.</p>
+</li>
+</ol>
+<p>Cloud Run pulls container image from internal storage. However, there are two distinct events when Cloud Run pulls a container image and two different sources Cloud Run can pull from:</p>
+<ul>
+<li>When you <strong>deploy a container image for the first time</strong>, Cloud Run pulls and copies it from <strong>Artifact Registry</strong> and then stores it in its internal storage</li>
+<li>When <strong>Cloud Run starts a new container</strong>, it pulls the container image from its <strong>internal storage</strong>. The internal storage is optimised to make sure that large container images load as fast as tiny ones. <ul>
+<li>Because Cloud Run copies the container images it also insulates your service from failures in Artifact Registry or when you accidentally remove a deployed container image from Artifact registry</li>
+</ul>
+</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    subgraph AR [Artifact Registry]
+        ImgAR[Container image]
+    end
+
+    subgraph CloudRun [Cloud Run]
+        direction LR
+        subgraph Storage [Internal storage]
+            ImgInternal[Container image]
+        end
+        subgraph Service [Service]
+            Container[Container instance]
+        end
+        ImgInternal --&gt;|Start| Container
+    end
+
+    ImgAR --&gt;|Deploy| ImgInternal
+
+    %% Styling to match the diagram
+    classDef ar fill:#ffffff,stroke:#dadce0,color:#202124,font-weight:bold;
+    classDef cloudrun fill:#ffffff,stroke:#dadce0,color:#202124,font-weight:bold;
+    classDef subbox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef image fill:#d2e3fc,stroke:#1a73e8,color:#202124;
+    classDef container fill:#fbbc04,stroke:#e37400,color:#202124,font-weight:bold;
+
+    class AR ar;
+    class CloudRun cloudrun;
+    class Storage,Service subbox;
+    class ImgAR,ImgInternal image;
+    class Container container;
+
+    linkStyle 0,1 stroke:#1e8e3e,stroke-width:2px;</code></pre>
+<p><em><strong>Container image lifecycle in Cloud Run</strong>: When you deploy a service, Cloud Run pulls and copies the container image from Artifact Registry into its own internal storage; later, whenever a new container instance starts, Cloud Run pulls the image directly from that internal storage.</em></p>
+<h3 id="container-lifecycle-serving-requests-idle"><strong>Container lifecycle: Serving requests --&gt; Idle</strong></h3>
+<ul>
+<li>A <strong>container</strong> is in the <strong>serving requests state</strong> as long as it <strong>handles web requests</strong></li>
+<li>If a container handles <strong>no requests for 100 ms</strong>, the container transitions into the <strong>idle</strong> state</li>
+<li>An <strong>idle</strong> container does <strong>not serve requests</strong></li>
+<li>An <strong>idle</strong> container does <strong>not incur charges</strong>: you are only billed for the resources your container uses when it is starting, handling requests or shutting down</li>
+<li>Cloud Run <strong>throttles the CPU of an idle container to nearly zero</strong>, which means the application will run very slowly. You can change this behaviour so CPU is always allocated and available even when there are no incoming requests. Setting the CPU to be always allocated can be useful for running short-lived background tasks and other asynchronous processing tasks. If you choose the CPU always allocated setting, you are charged for the entire lifecycle of the container instance (<a href="https://docs.cloud.google.com/run/docs/configuring/billing-settings?hl=en">https://docs.cloud.google.com/run/docs/configuring/billing-settings?hl=en</a>)</li>
+<li>When your container's CPU is throttled, you can't reliably perform background tasks on your container. <a href="https://docs.cloud.google.com/run/docs/triggering/using-tasks?hl=en">To <strong>schedule tasks</strong> on <strong>Cloud Run</strong> you can use <strong>Cloud Tasks</strong></a></li>
+<li>Network requests to third parties are likely to fail while the container is idle</li>
+<li>An idle container can be shut down at any time. You do, however, have a lifecycle hook you can use to shut down gracefully</li>
+</ul>
+<h3 id="container-lifecycle-idle-serving-requests"><strong>Container lifecycle: Idle --&gt; Serving requests</strong></h3>
+<ul>
+<li>Containers can go from idle to serving requests and back again many times.</li>
+<li>When a container handles a request after being idle, the container goes from the idle
+state to serving requests. During this state transition, Cloud Run will unthrottle the
+container’s CPU, and return full access to the container immediately. Your application,
+and users won’t notice any lag.</li>
+<li>To handle traffic spikes and minimize cold starts, Cloud Run may keep some
+instances idle for a maximum of 15 minutes.</li>
+<li>The <strong>minimum instances setting</strong> ensures that Cloud Run always keeps a certain
+number of container instances ready to serve requests</li>
+</ul>
+<h3 id="container-lifecycle-shutting-down"><strong>Container lifecycle: Shutting down</strong></h3>
+<ul>
+<li>If your container is <strong>idle</strong>, Cloud Run can decide to <strong>stop it</strong>. By default, a <strong>container</strong> just <strong>disappears</strong> when it’s <strong>shut down</strong>.</li>
+<li>However, you can build your application to handle a <strong>SIGTERM signal</strong>. The SIGTERM signal warns your application that shutdown is imminent. That gives the application <strong>10 seconds to clean up</strong> things before the container is removed, such as closing database connections or flushing buffers with data.</li>
+<li>
+<p>You can <a href="https://cloud.google.com/blog/topics/developers-practitioners/graceful-shutdowns-cloud-run-deep-dive">learn how to handle SIGTERMs on Cloud Run so that you can <strong>gracefully shut down</strong> your application</a></p>
+</li>
+<li>
+<p><strong>Stopping gracefully</strong> allows your application time to clean up. Examples of things your application can do are:</p>
+<ul>
+<li><strong>Close open TCP connections, file descriptors, and database connections</strong>. Most downstream systems are slow to time out idling connections, If your application experiences much scaling up and down, you might hit maximum connection errors if you don’t close connections.</li>
+<li><strong>Flush</strong> any <strong>buffers</strong> that you have with <strong>data</strong>, such as telemetry data, or any other data that you batch before sending.</li>
+<li>Finally, it’s <strong>useful to write a log that’ll help with debugging later</strong>. Most programming languages provide libraries to trap termination signals like SIGTERM and run routines before your application terminates.</li>
+</ul>
+</li>
+</ul>
+<h3 id="container-lifecycle-stopped"><strong>Container lifecycle: Stopped</strong></h3>
+<ul>
+<li>If your application does not handle the SIGTERM signal, Cloud Run immediately stops the container. In this case, the process just stops and disappears. </li>
+<li>Cloud Run never stops a container while it serves requests under normal circumstances. However, a container can <strong>stop suddenly</strong>:<ul>
+<li>If your <strong>application exits</strong> (for instance due to an <strong>error</strong> in your <strong>application code</strong>)</li>
+<li>If the <strong>container exceeds the memory limit</strong>. By default, the memory allocated to each container instance of a revision or job is 512 MiB.</li>
+</ul>
+</li>
+<li>If a container stops while it’s handling requests, all in-flight requests are terminated and fail with an error. While Cloud Run starts a replacement container, new requests might have to wait.</li>
+<li>To avoid running out of memory, you can <strong>configure memory limits</strong>. By default, a container is allocated 512 MiB of memory on Cloud Run, but you can increase the allocation to 32 GiB.</li>
+</ul>
+<h3 id="summary_2">Summary</h3>
+<ul>
+<li>Cloud Run keeps a copy of your container image in its internal storage to start containers fast. This way, large container images load just as quickly as tiny container images.</li>
+<li>When your application listens on TCP connections, Cloud Run decides it is ready to handle web requests, and starts to forward them to the container.</li>
+<li>There’s no way to control when a container stops, but in order to shut down gracefully, your application should catch the SIGTERM signal. When it does, it gets 10 seconds to clean up.</li>
+<li>Finally, Cloud Run never stops a container that is handling requests, but application crashes and memory limits can stop a container that is serving requests.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "toc.integrate", "content.code.copy", "content.code.annotate"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
