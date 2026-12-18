@@ -433,7 +433,7 @@ flowchart LR
 
 ***Container instance lifecycle**: A container instance starts up (initialising), transitions to serving requests with active CPU, enters an idle state with reduced/throttled CPU when no requests are active, and eventually shuts down and stops as resources are reclaimed.*
 
-#### **3.3.1 Container lifecycle: Starting**
+#### **Container lifecycle: Starting --> Serving requests**
 
 The Starting phase begins when Cloud Run pulls a container image and ends when the container starts to serve requests. Starting a container requires 4 steps:
 
@@ -447,3 +447,49 @@ The Starting phase begins when Cloud Run pulls a container image and ends when t
     - **TCP** (**Transmission Control Protocol**) is a **reliable two way communication link** established **between 2 devices** (e.g. a browser and a server) **over a network before they exchange data**. It ensures that **data** is **broken into packets**, **delivered in the right order** and **without missing pieces**. 
 
 4. **Forward requests**: once your application starts accepting TCP connections, **Cloud Run forwards incoming web requests to your container**. This ensures that your application only opens the port when it is ready to handle requests.
+
+Cloud Run pulls container image from internal storage. However, there are two distinct events when Cloud Run pulls a container image and two different sources Cloud Run can pull from:
+
+- When you deploy a container image for the first time, Cloud Run pulls and copies it from Artifact Registry and then stores it in its internal storage
+- When Cloud Run starts a new container, it pulls the container image from its internal storage. The internal storage is optimised to make sure that large container images load as fast as tiny ones. 
+    - Because Cloud Run copies the container images it also insulates your service from failures in Artifact Registry or when you accidentally remove a deployed container image from Artifact registry
+
+
+```mermaid
+flowchart LR
+    subgraph AR [Artifact Registry]
+        ImgAR[Container image]
+    end
+
+    subgraph CloudRun [Cloud Run]
+        direction LR
+        subgraph Storage [Internal storage]
+            ImgInternal[Container image]
+        end
+        subgraph Service [Service]
+            Container[Container instance]
+        end
+        ImgInternal -->|Start| Container
+    end
+
+    ImgAR -->|Deploy| ImgInternal
+
+    %% Styling to match the diagram
+    classDef ar fill:#ffffff,stroke:#dadce0,color:#202124,font-weight:bold;
+    classDef cloudrun fill:#ffffff,stroke:#dadce0,color:#202124,font-weight:bold;
+    classDef subbox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef image fill:#d2e3fc,stroke:#1a73e8,color:#202124;
+    classDef container fill:#fbbc04,stroke:#e37400,color:#202124,font-weight:bold;
+
+    class AR ar;
+    class CloudRun cloudrun;
+    class Storage,Service subbox;
+    class ImgAR,ImgInternal image;
+    class Container container;
+
+    linkStyle 0,1 stroke:#1e8e3e,stroke-width:2px;
+```
+
+***Container image lifecycle in Cloud Run**: When you deploy a service, Cloud Run pulls and copies the container image from Artifact Registry into its own internal storage; later, whenever a new container instance starts, Cloud Run pulls the image directly from that internal storage.*
+
+#### **Container lifecycle: Serving requests --> Idle**
