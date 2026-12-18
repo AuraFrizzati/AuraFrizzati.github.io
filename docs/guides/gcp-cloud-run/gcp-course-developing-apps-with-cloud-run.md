@@ -433,7 +433,7 @@ flowchart LR
 
 ***Container instance lifecycle**: A container instance starts up (initialising), transitions to serving requests with active CPU, enters an idle state with reduced/throttled CPU when no requests are active, and eventually shuts down and stops as resources are reclaimed.*
 
-#### **Container lifecycle: Starting --> Serving requests**
+### **Container lifecycle: Starting --> Serving requests**
 
 The Starting phase begins when Cloud Run pulls a container image and ends when the container starts to serve requests. Starting a container requires 4 steps:
 
@@ -450,8 +450,8 @@ The Starting phase begins when Cloud Run pulls a container image and ends when t
 
 Cloud Run pulls container image from internal storage. However, there are two distinct events when Cloud Run pulls a container image and two different sources Cloud Run can pull from:
 
-- When you deploy a container image for the first time, Cloud Run pulls and copies it from Artifact Registry and then stores it in its internal storage
-- When Cloud Run starts a new container, it pulls the container image from its internal storage. The internal storage is optimised to make sure that large container images load as fast as tiny ones. 
+- When you **deploy a container image for the first time**, Cloud Run pulls and copies it from **Artifact Registry** and then stores it in its internal storage
+- When **Cloud Run starts a new container**, it pulls the container image from its **internal storage**. The internal storage is optimised to make sure that large container images load as fast as tiny ones. 
     - Because Cloud Run copies the container images it also insulates your service from failures in Artifact Registry or when you accidentally remove a deployed container image from Artifact registry
 
 
@@ -492,4 +492,51 @@ flowchart LR
 
 ***Container image lifecycle in Cloud Run**: When you deploy a service, Cloud Run pulls and copies the container image from Artifact Registry into its own internal storage; later, whenever a new container instance starts, Cloud Run pulls the image directly from that internal storage.*
 
-#### **Container lifecycle: Serving requests --> Idle**
+### **Container lifecycle: Serving requests --> Idle**
+
+- A **container** is in the **serving requests state** as long as it **handles web requests**
+- If a container handles **no requests for 100 ms**, the container transitions into the **idle** state
+- An **idle** container does **not serve requests**
+- An **idle** container does **not incur charges**: you are only billed for the resources your container uses when it is starting, handling requests or shutting down
+- Cloud Run **throttles the CPU of an idle container to nearly zero**, which means the application will run very slowly. You can change this behaviour so CPU is always allocated and available even when there are no incoming requests. Setting the CPU to be always allocated can be useful for running short-lived background tasks and other asynchronous processing tasks. If you choose the CPU always allocated setting, you are charged for the entire lifecycle of the container instance ([https://docs.cloud.google.com/run/docs/configuring/billing-settings?hl=en](https://docs.cloud.google.com/run/docs/configuring/billing-settings?hl=en))
+- When your container's CPU is throttled, you can't reliably perform background tasks on your container. [To **schedule tasks** on **Cloud Run** you can use **Cloud Tasks**](https://docs.cloud.google.com/run/docs/triggering/using-tasks?hl=en)
+- Network requests to third parties are likely to fail while the container is idle
+- An idle container can be shut down at any time. You do, however, have a lifecycle hook you can use to shut down gracefully
+
+### **Container lifecycle: Idle --> Serving requests**
+
+- Containers can go from idle to serving requests and back again many times.
+- When a container handles a request after being idle, the container goes from the idle
+state to serving requests. During this state transition, Cloud Run will unthrottle the
+container’s CPU, and return full access to the container immediately. Your application,
+and users won’t notice any lag.
+- To handle traffic spikes and minimize cold starts, Cloud Run may keep some
+instances idle for a maximum of 15 minutes.
+- The **minimum instances setting** ensures that Cloud Run always keeps a certain
+number of container instances ready to serve requests
+
+### **Container lifecycle: Shutting down**
+
+- If your container is **idle**, Cloud Run can decide to **stop it**. By default, a **container** just **disappears** when it’s **shut down**.
+- However, you can build your application to handle a **SIGTERM signal**. The SIGTERM signal warns your application that shutdown is imminent. That gives the application **10 seconds to clean up** things before the container is removed, such as closing database connections or flushing buffers with data.
+- You can [learn how to handle SIGTERMs on Cloud Run so that you can **gracefully shut down** your application](https://cloud.google.com/blog/topics/developers-practitioners/graceful-shutdowns-cloud-run-deep-dive)
+
+- **Stopping gracefully** allows your application time to clean up. Examples of things your application can do are:
+    - **Close open TCP connections, file descriptors, and database connections**. Most downstream systems are slow to time out idling connections, If your application experiences much scaling up and down, you might hit maximum connection errors if you don’t close connections.
+    - **Flush** any **buffers** that you have with **data**, such as telemetry data, or any other data that you batch before sending.
+    - Finally, it’s **useful to write a log that’ll help with debugging later**. Most programming languages provide libraries to trap termination signals like SIGTERM and run routines before your application terminates.
+
+### **Container lifecycle: Stopped**
+
+- If your application does not handle the SIGTERM signal, Cloud Run immediately stops the container. In this case, the process just stops and disappears. 
+- Cloud Run never stops a container while it serves requests under normal circumstances. However, a container can **stop suddenly**:
+    - If your **application exits** (for instance due to an **error** in your **application code**)
+    - If the **container exceeds the memory limit**. By default, the memory allocated to each container instance of a revision or job is 512 MiB.
+- If a container stops while it’s handling requests, all in-flight requests are terminated and fail with an error. While Cloud Run starts a replacement container, new requests might have to wait.
+- To avoid running out of memory, you can **configure memory limits**. By default, a container is allocated 512 MiB of memory on Cloud Run, but you can increase the allocation to 32 GiB.
+
+### Summary
+- Cloud Run keeps a copy of your container image in its internal storage to start containers fast. This way, large container images load just as quickly as tiny container images.
+- When your application listens on TCP connections, Cloud Run decides it is ready to handle web requests, and starts to forward them to the container.
+- There’s no way to control when a container stops, but in order to shut down gracefully, your application should catch the SIGTERM signal. When it does, it gets 10 seconds to clean up.
+- Finally, Cloud Run never stops a container that is handling requests, but application crashes and memory limits can stop a container that is serving requests.
