@@ -403,7 +403,7 @@ flowchart LR
     subgraph Lifecycle [🔄 Container instance lifecycle]
         direction LR
 
-        Starting["<b>🚀 Starting</b><br/>Container<br/>(Initializing)"]
+        Starting["<b>🚀 Starting</b><br/>Container<br/>(Initialising)"]
         Serving["<b>⚡ Serving requests</b><br/>Container<br/>(Active CPU)"]
         Idle["<b>💤 Idle</b><br/>Container<br/>(Throttled CPU)"]
         ShuttingDown["<b>🛑 Shutting down</b><br/>Container<br/>(Terminating)"]
@@ -431,6 +431,19 @@ flowchart LR
     class Stopped stopped;
 ```
 
-***Container instance lifecycle**: A container instance starts up (initializing), transitions to serving requests with active CPU, enters an idle state with reduced/throttled CPU when no requests are active, and eventually shuts down and stops as resources are reclaimed.*
+***Container instance lifecycle**: A container instance starts up (initialising), transitions to serving requests with active CPU, enters an idle state with reduced/throttled CPU when no requests are active, and eventually shuts down and stops as resources are reclaimed.*
 
+#### **3.3.1 Container lifecycle: Starting**
 
+The Starting phase begins when Cloud Run pulls a container image and ends when the container starts to serve requests. Starting a container requires 4 steps:
+
+1. **Downloads and materialises the container image**: Cloud Run creates the container's root file system by materialising the container image
+2. **Runs your application**: once the container file system is ready, Cloud Run runs the entrypoint program of the container (your application)
+3. **Waits for your application to accept TCP connections**: while your application is starting, **Cloud Run continuously probe port 8080** to **check whether your application is ready** (you can change the port number if you need to):
+
+    - You can configure HTTP, TCP and gRPC startup health check and liveness probes for new and existing Cloud Run services using a YAML file
+    - A startup probe can be used to determine when a container has started and is ready to accept traffic. For more information on setting up these types of probes check this documentation: [https://docs.cloud.google.com/run/docs/configuring/healthchecks](https://docs.cloud.google.com/run/docs/configuring/healthchecks?hl=en)
+
+    - **TCP** (**Transmission Control Protocol**) is a **reliable two way communication link** established **between 2 devices** (e.g. a browser and a server) **over a network before they exchange data**. It ensures that **data** is **broken into packets**, **delivered in the right order** and **without missing pieces**. 
+
+4. **Forward requests**: once your application starts accepting TCP connections, **Cloud Run forwards incoming web requests to your container**. This ensures that your application only opens the port when it is ready to handle requests.
