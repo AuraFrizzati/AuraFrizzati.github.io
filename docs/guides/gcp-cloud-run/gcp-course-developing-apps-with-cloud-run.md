@@ -211,7 +211,7 @@ flowchart LR
 ***How does Cloud Run work? (Invoke / Triggers):** Cloud Run services can be invoked synchronously via HTTPS Webhooks, gRPC, or Firebase Hosting, or triggered asynchronously via Pub/Sub, Cloud Scheduler, and Eventarc.*
 
 
-### **1.7 Summary**
+### Summary
 
 - Cloud Run is a managed serverless product on GCP that runs and autoscales containers on-demand
 - You can deploy any containerised application that handles web requests
@@ -368,3 +368,67 @@ flowchart LR
 - A **service revision** consists of a **specific container image** and **configurations** such as environment variables or concurrency value
 - A **container instance** handles **requests** to a service revision
 - On Cloud Run you can also run your code as a **job** that **performs work** and **quits** when done
+
+___
+
+## **3. Container lifecycle**
+
+### **3.1 Creating a Cloud Run service**
+
+- When you **deploy a container image** for the first time to Cloud Run, a **service** and its **first revision** is created.
+- You can **deploy a container image** from the **Google Cloud console**, the **gcloud CLI** or from a **YAML configuration file**
+- Each **service** has a **unique** and **permanent HTTPS endpoint URL** that does not change over time
+- In Cloud Run, you interact primarily with a service resource to perform tasks such as deploying a new container image, rolling back to a previous deployed revision and changing configuration settings such as environment variables and scaling 
+
+### **3.2 Handling requests to a service**
+
+- The **service HTTPS endpoint** is on a **subdomain** of the **`*.run.app` domain**
+- To **handle requests** that are sent to the service endpoint URL, **Cloud Run starts a container** and forwards the requests to the container
+
+### **3.3 Container lifecycle**
+
+[https://cloud.google.com/blog/topics/developers-practitioners/lifecycle-container-cloud-run](https://cloud.google.com/blog/topics/developers-practitioners/lifecycle-container-cloud-run)
+
+The **relevant states** of a **container** are:
+
+- **Starting**: the starting state is when Cloud Run materialises the container image and starts your application
+- **Serving requests**: This is when your container is handling web requests
+- **Idle**: the container is idle when is not handling web requests
+- **Shutting down**: if you handle the shutdown hook, Cloud Run lets you stop your application gracefully
+- **Stopped**: the final state in the lifecycle is when the container is stopped
+
+
+```mermaid
+flowchart LR
+    subgraph Lifecycle [🔄 Container instance lifecycle]
+        direction LR
+
+        Starting["<b>🚀 Starting</b><br/>Container<br/>(Initializing)"]
+        Serving["<b>⚡ Serving requests</b><br/>Container<br/>(Active CPU)"]
+        Idle["<b>💤 Idle</b><br/>Container<br/>(Throttled CPU)"]
+        ShuttingDown["<b>🛑 Shutting down</b><br/>Container<br/>(Terminating)"]
+        Stopped["<b>⬛ Stopped</b><br/>(Instance removed)"]
+
+        Starting --> Serving
+        Serving -.-> Idle
+        Idle -.-> ShuttingDown
+        ShuttingDown -.-> Stopped
+    end
+
+    %% Updated distinct color palette for each state
+    classDef frame fill:#f8fafc,stroke:#cbd5e1,color:#334155,font-weight:bold;
+    classDef starting fill:#fff7ed,stroke:#f97316,stroke-width:2px,color:#c2410c;
+    classDef serving fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#047857;
+    classDef idle fill:#eff6ff,stroke:#3b82f6,stroke-width:2px,color:#1d4ed8;
+    classDef shuttingdown fill:#fef2f2,stroke:#ef4444,stroke-width:2px,stroke-dasharray:5 5,color:#b91c1c;
+    classDef stopped fill:#f3f4f6,stroke:#6b7280,stroke-width:2px,stroke-dasharray:2 4,color:#374151;
+
+    class Lifecycle frame;
+    class Starting starting;
+    class Serving serving;
+    class Idle idle;
+    class ShuttingDown shuttingdown;
+    class Stopped stopped;
+```
+
+***Container instance lifecycle**: A container instance starts up (initializing), transitions to serving requests with active CPU, enters an idle state with reduced/throttled CPU when no requests are active, and eventually shuts down and stops as resources are reclaimed.*
