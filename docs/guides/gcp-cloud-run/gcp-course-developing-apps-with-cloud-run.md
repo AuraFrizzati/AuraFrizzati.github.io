@@ -432,3 +432,5 @@ flowchart LR
 ```
 
 ***Container instance lifecycle**: A container instance starts up (initializing), transitions to serving requests with active CPU, enters an idle state with reduced/throttled CPU when no requests are active, and eventually shuts down and stops as resources are reclaimed.*
+
+
