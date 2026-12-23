@@ -540,3 +540,112 @@ number of container instances ready to serve requests
 - When your application listens on TCP connections, Cloud Run decides it is ready to handle web requests, and starts to forward them to the container.
 - There’s no way to control when a container stops, but in order to shut down gracefully, your application should catch the SIGTERM signal. When it does, it gets 10 seconds to clean up.
 - Finally, Cloud Run never stops a container that is handling requests, but application crashes and memory limits can stop a container that is serving requests.
+
+
+## **4. Autoscaling with Cloud Run**
+
+- To maintain the capacity to handle incoming requests to your service, **Cloud Run automatically increases the number of container instances** of a service revision when necessary. This feature is known as **autoscaling**.
+- **Requests** to a **service revision** are **distributed** by an **internal Application Load Balancer** across the group of container instances:
+    - If **all container instances** are **busy**, Cloud Run adds **additional instances**.
+    - When **demand decreases**, Cloud Run **stops sending traffic** to some instances and **shuts them down**.
+    - A container instance can receive many requests at the same time. With the **concurrency setting**, you can set the **maximum number of requests** that can be **sent in parallel** to a **given container instance**.
+
+In addition to the rate of incoming requests to your service, the number of container instances is affected by:
+
+- The CPU utilization of existing instances when they are processing requests (with a target of 60% of utilization).
+- The maximum concurrency setting.
+- The minimum and maximum number of container instances setting.
+    - The number of container instances in a Cloud Run service is limited to 1,000 instances by default. If you need more, you can submit a request for a quota increase.
+
+```mermaid
+flowchart LR
+    %% Incoming Users
+    subgraph Users["Incoming Requests"]
+        direction TB
+        U1(("Users"))
+        U2(("Users"))
+        U3(("Users"))
+    end
+
+    %% Cloud Run Service Revision
+    subgraph Service["Service Revision"]
+        direction LR
+        LB["Internal<br/>Application<br/>Load Balancer"]
+        
+        subgraph Containers["Container Instances"]
+            direction TB
+            C1["Container"]
+            C2["Container"]
+            C3["Container"]
+            DOTS["[...]"]
+            C4["Container"]
+        end
+    end
+
+    %% Annotations
+    Note1["Cloud Run handles<br/>all incoming requests,<br/>adding more containers<br/>to distribute the load."]
+    Note2["Maximum 1,000"]
+
+    %% Connections
+    U1 & U2 & U3 --> LB
+    LB --> C1
+    LB --> C2
+    
+    %% Dashed Annotation Links
+    C1 <-.- Note1
+    C4 <-.- Note2
+
+    %% Styling to match the image
+    classDef userStyle fill:#34a853,stroke:#34a853,color:#ffffff;
+    classDef lbStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef activeContainer fill:#fbbc04,stroke:#e3a800,color:#000000;
+    classDef inactiveContainer fill:#e0e0e0,stroke:#bdbdbd,color:#000000;
+    classDef textOnly fill:none,stroke:none,color:#3c4043;
+    classDef serviceBox fill:#f8f9fa,stroke:#dadce0,color:#000000;
+
+    class U1,U2,U3 userStyle;
+    class LB lbStyle;
+    class C1,C2 activeContainer;
+    class C3,C4 inactiveContainer;
+    class DOTS,Note1,Note2 textOnly;
+    class Service serviceBox;
+```
+
+*This diagram illustrates **how Cloud Run automatically scales a service revision** by routing incoming user requests through an **internal application load balance**r and dynamically adding up to 1,000 container instances to distribute the load.*
+
+
+### **4.1 Scale to zero**
+
+- If there are **no incoming requests** to your service, even the **last remaining container instance will be shut down**. This is commonly referred to as **scale to zero**.
+- This feature is attractive for economic reasons because you don’t pay for container instances that are idling.
+- A new container instance will start on demand when a new request is sent to your service.
+- To **reduce the latency of your service** when there are no instances, you can configure Cloud Run to **keep a minimum number of container instances active**.
+
+### **4.2 Request queuing**
+
+- The **first few requests** that come in after your service scaled to zero will **queue** while the **first container instance starts**. This is known as a ‘**cold start**’.
+- To reduce the latency of your service, you can configure Cloud Run to keep a minimum number of container instances idle.
+- These instances will be ready to process requests when they are received.
+
+### **4.3 Minimum instances**
+
+- To **change the default ‘scale to zero’ behavior**, you **specify a minimum number of container instances to be kept warm** and ready to serve requests.
+- With minimum instances set, Cloud Run keeps at least the number of minimum instances running, even if they're not serving requests (idle).
+- As your service receives requests, the number of active instances might increase and the number of idle instances decrease.
+- **Idle instances** that are **kept running using the minimum instances feature** incur **billing costs**.
+- You can set or update the minimum instances configuration for your service in the Google Cloud console, using the gcloud CLI, a YAML configuration file, or Terraform.
+- [Set minimum instances for services](https://docs.cloud.google.com/run/docs/configuring/min-instances?hl=en)
+
+### **4.4 Maximum instances**
+
+- If you deploy a service that scales up to many container instances, you will incur costs for running those containers.
+- If your Cloud Run service scales up to many container instances in a short time period, your downstream systems might not be able to handle the additional traffic load. You’ll need to understand the throughput capacity of those downstream systems when configuring your Cloud Run service.
+- For example, your Cloud Run service might interact with a database that can only handle a certain number of concurrent open connections.
+- To limit the total number of container instances that can be started, for cost control reasons, or for better compatibility with other resources used by your service, use the maximum container instances setting for your service revision. Be aware that setting maximum instances too low affects the ability of Cloud Run to scale up to serve all incoming requests.
+- By default, Cloud Run services are configured to scale out to a maximum of 100 instances. You can set or update the maximum instances configuration for your service in the Google Cloud console, using the gcloud CLI, a YAML configuration file, or Terraform.
+
+### **4.5 Maximum concurrency**
+
+
+
+### Summary
