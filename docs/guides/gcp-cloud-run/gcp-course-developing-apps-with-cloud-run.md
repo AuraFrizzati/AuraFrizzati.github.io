@@ -541,6 +541,7 @@ number of container instances ready to serve requests
 - There’s no way to control when a container stops, but in order to shut down gracefully, your application should catch the SIGTERM signal. When it does, it gets 10 seconds to clean up.
 - Finally, Cloud Run never stops a container that is handling requests, but application crashes and memory limits can stop a container that is serving requests.
 
+---
 
 ## **4. Autoscaling with Cloud Run**
 
@@ -679,3 +680,101 @@ gcloud run services update my-service –-concurrency 1
 - To r**educe the latency of your service** when there are no instances, configure Cloud Run to **keep a minimum number of container instances active** with the **minimum instances setting**.
 - For **cost control** reasons, or for **better compatibility with other resources** used by your service, use the **maximum container instances setting** to **limit the total number of container instances** that can be started.
 - You can **control CPU**, **memory usage**, and **related costs** by setting the **concurrency configuration** to allow a container instance to process multiple requests at the same time.
+
+___
+
+## **5. Access control with IAM**
+
+### **5.1 GCP uses APIs**
+
+- One way to look at **Google Cloud** is that it’s a **collection of APIs** that lets you **create** and **manage virtual resources**, like virtual machines, Cloud Run services, load balancers, or a Pub/Sub topic and a database table on a Cloud SQL database server.
+- To **manage** your **infrastructure**, you **interact** with these **APIs** with:
+    - The **web console** from a **browser**.
+    - The **gcloud CLI**.
+    - **Terraform** (a **third party application** that lets you practice **infrastructure as code**).
+    - **Client libraries** from your **application code**.
+- The key thing to realize is that Google Cloud is a collection of APIs that let you create virtual resources
+
+
+### **5.2 Deploying a container image is an API call**
+
+- As an example, **deploying a container image** to **Cloud Run** is an **API call**.
+- When you run the **`gcloud run deploy command`** on your local machine using the gcloud CLI, an **API call** is made to the **Cloud Run service** on `run.googleapis.com` to **deploy** the **container image**.
+
+```mermaid
+flowchart LR
+    subgraph Local[" "]
+        direction TB
+        subgraph Flow[" "]
+            direction LR
+            You(("👤 You")):::user -- "Run program" --> CLI["gcloud CLI"]:::gcpBlue
+        end
+        Cmd["$: gcloud run deploy"]:::terminal
+    end
+
+    subgraph GCP["Google Cloud"]
+        direction TB
+        API["Cloud Run<br/>Management API"]:::gcpBlue
+        Endpoint["[https://run.googleapis.com]"]:::url
+    end
+
+    CLI -- "API call" --> API
+
+    classDef user fill:#f29900,stroke:#d98200,color:#fff,stroke-width:2px;
+    classDef gcpBlue fill:#1a73e8,stroke:#1557b0,color:#fff,stroke-width:2px;
+    classDef terminal fill:#dadce0,stroke:#bdc1c6,color:#202124,stroke-width:1px,font-family:monospace;
+    classDef url fill:none,stroke:none,color:#3c4043,font-family:monospace;
+    style Local fill:#f1f3f4,stroke:#e8eaed,color:#202124;
+    style Flow fill:none,stroke:none;
+    style GCP fill:#e8f0fe,stroke:#d2e3fc,color:#202124;
+```
+
+***Deploying with gcloud CLI**: Running `$: gcloud run deploy` executes the gcloud CLI, which sends an API call to the Cloud Run Management API (https://run.googleapis.com) on Google Cloud.*
+
+### **5.3 IAM authorizes API calls**
+
+- **Identity and Access Management** (**IAM**) is a **Google Cloud service** that lets you **create** and **manage permissions** for **Google Cloud resources**.
+- IAM verifies the **identity of the caller**, and **checks** if it has **permissions** to perform the API call. If that check fails, it rejects the call.
+- It’s important to note that IAM works the same way, regardless if you’re deploying a new revision of a Cloud Run application (API call), or if your application code publishes a message to Pub/Sub using Google Cloud APIs.
+- In both examples, IAM performs the authorization of the API calls. 
+
+```mermaid
+flowchart LR
+    subgraph Sources[" "]
+        direction TB
+        You(("👤 You")):::user
+        subgraph CR["Cloud Run"]
+            App["Your<br/>application"]:::app
+        end
+    end
+
+    subgraph IAMBox["🛡️ IAM"]
+        Gate["🚧 Access Gate"]:::gate
+    end
+
+    Auth["Performs authorization"]:::authText
+    APIs["Google Cloud<br/>APIs"]:::gcpBlue
+
+    You -- "API calls" --> IAMBox
+    App -- "API calls" --> IAMBox
+    IAMBox --> APIs
+    IAMBox --> APIs
+    Auth -.-> IAMBox
+
+    classDef user fill:#f29900,stroke:#d98200,color:#fff,stroke-width:2px;
+    classDef app fill:#e66c00,stroke:#b35400,color:#fff,stroke-width:2px;
+    classDef gcpBlue fill:#1a73e8,stroke:#1557b0,color:#fff,stroke-width:2px;
+    classDef gate fill:#dadce0,stroke:#9aa0a6,color:#202124,stroke-width:1px;
+    classDef authText fill:none,stroke:none,color:#e66c00,font-weight:bold;
+    style Sources fill:none,stroke:none;
+    style CR fill:#f1f3f4,stroke:#e8eaed,color:#202124;
+    style IAMBox fill:#e8eaed,stroke:#dadce0,color:#202124;
+```
+
+***IAM authorizes API calls**: API calls from both you and your application running on Cloud Run pass through IAM, which performs authorization before allowing access to Google Cloud APIs.*
+
+### **5.4 IAM uses policies**
+
+- To check if you’re authorized to perform certain actions on Google Cloud resources, IAM uses policies.
+- For example, to publish a message to a Pub/Sub topic, IAM checks an IAM policy that is attached to the Pub/Sub topic.
+- If that policy has a binding that allows you to publish the message, IAM lets the call through

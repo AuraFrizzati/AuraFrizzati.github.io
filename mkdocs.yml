@@ -32,6 +32,9 @@ nav:
           - Container & Code: guides/gcp-cloud-run/container-setup.md
           - Developing Apps with Cloud Run: guides/gcp-cloud-run/gcp-course-developing-apps-with-cloud-run.md
           - Tutorials: guides/gcp-cloud-run/tutorials.md
+      - Google Antigravity SDK:
+          - Overview & Architecture: guides/google-antigravity-sdk/index.md
+          - Getting Started: guides/google-antigravity-sdk/getting-started.md
   - Blog:
       - blog/index.md
 
@@ -40,6 +43,7 @@ plugins:
   - blog
 
 markdown_extensions:
+  - admonition
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences:
