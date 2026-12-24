@@ -775,6 +775,153 @@ flowchart LR
 
 ### **5.4 IAM uses policies**
 
-- To check if you’re authorized to perform certain actions on Google Cloud resources, IAM uses policies.
+- To **check if you’re authorized** to **perform certain actions** on **Google Cloud resources**, IAM uses **policies**.
 - For example, to publish a message to a Pub/Sub topic, IAM checks an IAM policy that is attached to the Pub/Sub topic.
-- If that policy has a binding that allows you to publish the message, IAM lets the call through
+- If that **policy** has a **binding** that allows you to publish the message, IAM lets the call through
+
+```mermaid
+flowchart LR
+    %% Components
+    IAM["IAM"]
+    Policy["IAM Policy"]
+    Attach(("📎"))
+    Resource["Cloud resource<br/>(Pub/Sub topic)"]
+
+    %% Connections
+    IAM -->|"Checks authorization"| Policy
+    Policy ---|"Attached to"| Attach
+    Attach --> Resource
+
+    %% Styling to match the image
+    classDef iamBox fill:#e8eaed,stroke:#dadce0,color:#202124;
+    classDef policyStyle fill:#4285f4,stroke:#1a73e8,color:#ffffff;
+    classDef attachStyle fill:#188038,stroke:#188038,color:#ffffff;
+    classDef resourceStyle fill:#1a73e8,stroke:#1557b0,color:#ffffff;
+
+    class IAM iamBox;
+    class Policy policyStyle;
+    class Attach attachStyle;
+    class Resource resourceStyle;
+```
+
+### **5.5 IAM policy**
+
+- An **IAM Policy** is a **list of policy bindings**. A policy binding **binds a member (identity) to a single role**.
+- In the example, if you have the role “`Pub/Sub Publisher`”, you’re allowed to send messages to the Pub/Sub topic that the IAM policy is attached to.
+- A **member** can have **multiple policy bindings** in an **IAM policy** enabling that member to have **more than one role.**
+- A **role** contains a **set of permissions** that allows the member identity to perform specific actions on Google Cloud resources. In the example, the Pub/Sub Publisher role includes the `pubsub.topics.publish` permission that provides access to publish messages to a topic.
+- For more information on roles and permissions view the [Cloud IAM documentation](https://docs.cloud.google.com/iam/docs/roles-overview?hl=en).
+
+```mermaid
+flowchart LR
+    %% Main Components
+    Policy["IAM Policy"]
+
+    subgraph Binding["Policy binding"]
+        direction TB
+        subgraph MemberBox["Member"]
+            Member(("Member ID"))
+        end
+        subgraph RoleBox["Role"]
+            Role["Pub/Sub Publisher"]
+        end
+    end
+
+    subgraph PermBox["Permissions"]
+        Perm["pubsub.topics.publish"]
+    end
+
+    %% Annotations
+    Note1["A policy binding<br/>grants a role to a<br/>member."]
+    Note2["A member can have<br/>more than one role<br/>with multiple policy<br/>bindings."]
+
+    %% Connections
+    Policy -->|"Contains<br/>policy bindings"| Binding
+    Role --> Perm
+
+    %% Dashed Annotation Links
+    Binding -.-> Note1
+    Binding -.-> Note2
+
+    %% Styling to match the image
+    classDef policyStyle fill:#4285f4,stroke:#1a73e8,color:#ffffff;
+    classDef bindingBox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef innerBox fill:#e8eaed,stroke:#dadce0,color:#202124;
+    classDef memberStyle fill:#f29900,stroke:#e37400,color:#ffffff;
+    classDef roleStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef permStyle fill:#188038,stroke:#137333,color:#ffffff;
+    classDef textOnly fill:none,stroke:none,color:#3c4043;
+
+    class Policy policyStyle;
+    class Binding bindingBox;
+    class MemberBox,RoleBox,PermBox innerBox;
+    class Member memberStyle;
+    class Role roleStyle;
+    class Perm permStyle;
+    class Note1,Note2 textOnly;
+```
+
+### **5.6 IAM authorization**
+
+Now, let’s bring everything together.
+- An **IAM policy** is **always attached** to a **resource**. In this example, you’re authorized to publish messages to the topic because:
+    1. You’re a member of a policy binding.
+    2. The binding has the role Pub/Sub Publisher.
+    3. The binding is part of an IAM Policy, which is attached to the topic.
+- Another way to say this is that the policy binding in the IAM policy grants you the permission to publish messages to a specific topic. 
+
+```mermaid
+flowchart LR
+    %% Identity
+    Identity(("Identity"))
+
+    %% Authorization Boundary
+    subgraph Auth["Authorization"]
+        direction LR
+        subgraph Binding["Policy binding"]
+            direction TB
+            subgraph MemberBox["Member"]
+                MemberID(["Member ID"])
+            end
+            subgraph RoleBox["Role"]
+                Role["Pub/Sub Publisher"]
+            end
+        end
+
+        Policy["IAM Policy"]
+    end
+
+    %% Attachment and Resource
+    Attach(("📎"))
+    Resource["Cloud resource<br/>(Pub/Sub Topic)"]
+
+    %% Connections
+    Identity -->|"Member of"| Binding
+    Binding -->|"Part of"| Policy
+    Policy ---|"Attached to"| Attach
+    Attach --> Resource
+
+    %% Dashed Authorization Override Link
+    Identity -.->|"Authorized to publish messages on"| Resource
+
+    %% Styling to match the image
+    classDef identityStyle fill:#f29900,stroke:#e37400,color:#ffffff;
+    classDef authBox fill:#ffffff,stroke:#dadce0,color:#202124;
+    classDef bindingBox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef innerBox fill:#e8eaed,stroke:#dadce0,color:#202124;
+    classDef memberIdStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef roleStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef policyStyle fill:#4285f4,stroke:#1a73e8,color:#ffffff;
+    classDef attachStyle fill:#188038,stroke:#188038,color:#ffffff;
+    classDef resourceStyle fill:#1a73e8,stroke:#1557b0,color:#ffffff;
+
+    class Identity identityStyle;
+    class Auth authBox;
+    class Binding bindingBox;
+    class MemberBox,RoleBox innerBox;
+    class MemberID memberIdStyle;
+    class Role roleStyle;
+    class Policy policyStyle;
+    class Attach attachStyle;
+    class Resource resourceStyle;
+```
