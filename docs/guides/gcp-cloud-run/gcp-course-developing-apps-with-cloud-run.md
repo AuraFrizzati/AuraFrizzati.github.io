@@ -864,10 +864,13 @@ flowchart LR
 ### **5.6 IAM authorization**
 
 Now, let’s bring everything together.
+
 - An **IAM policy** is **always attached** to a **resource**. In this example, you’re authorized to publish messages to the topic because:
+
     1. You’re a member of a policy binding.
     2. The binding has the role Pub/Sub Publisher.
     3. The binding is part of an IAM Policy, which is attached to the topic.
+
 - Another way to say this is that the policy binding in the IAM policy grants you the permission to publish messages to a specific topic. 
 
 ```mermaid
@@ -924,4 +927,209 @@ flowchart LR
     class Policy policyStyle;
     class Attach attachStyle;
     class Resource resourceStyle;
+```
+
+### **5.7 Making a Cloud Run service public**
+
+- As previously mentioned, **IAM** is about **managing access to Google APIs** to **create** and **managing cloud resources**. You can also use IAM for access control to **invoke Cloud Run services**, which also works well for service-to-service communication.
+- By default, only users or identities with the **owner** or **editor roles** on a **project** can **create**, **update**, **delete**, or **invoke Cloud Run services** and **jobs**.
+- Also, project owners and identities with the **Cloud Run Admin role** (`roles/run.admin`), can **modify IAM policies** on the **project** or **individual Cloud Run service or job**.
+- To make a **Cloud Run service publicly accessible**, you can **allow unauthenticated invocations to the service**. You do this by **assigning** the **IAM Cloud Run Invoker role** to the `allUsers` **member type** on the **service**. To configure authentication by assigning this role, you must have the required permission which is included in the project Owner and Cloud Run Admin roles.
+- You can also use the `–allow-unauthenticated` option with the `gcloud run deploy` command when you deploy your service.
+- You can make a service publicly accessible using the Google Cloud console, the gcloud CLI, a YAML configuration file, or Terraform. 
+
+`gcloud run services add-iam-policy-binding my-service –-member="allUsers" --role="roles/run.invoker"`
+
+```mermaid
+flowchart LR
+    %% Public User
+    PublicUser(("Public<br/>user"))
+
+    %% Authorization Boundary
+    subgraph Auth["Authorization"]
+        direction LR
+        subgraph Binding["Policy binding"]
+            direction TB
+            subgraph MemberBox["Member"]
+                AllUsers(["allUsers"])
+            end
+            subgraph RoleBox["Role"]
+                Role["Cloud Run Invoker"]
+            end
+        end
+
+        Policy["IAM Policy"]
+    end
+
+    %% Attachment and Resource
+    Attach(("📎"))
+    Resource["Cloud resource<br/>(Cloud Run service)"]
+
+    %% Connections
+    PublicUser -->|"Member of"| Binding
+    Binding -->|"Part of"| Policy
+    Policy ---|"Attached to"| Attach
+    Attach --> Resource
+
+    %% Dashed Unauthenticated Invocation Link
+    PublicUser -.->|"Unauthenticated service invocation"| Resource
+
+    %% Styling to match the image
+    classDef identityStyle fill:#f29900,stroke:#e37400,color:#ffffff;
+    classDef authBox fill:#ffffff,stroke:#dadce0,color:#202124;
+    classDef bindingBox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef innerBox fill:#e8eaed,stroke:#dadce0,color:#202124;
+    classDef memberIdStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef roleStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef policyStyle fill:#4285f4,stroke:#1a73e8,color:#ffffff;
+    classDef attachStyle fill:#188038,stroke:#188038,color:#ffffff;
+    classDef resourceStyle fill:#1a73e8,stroke:#1557b0,color:#ffffff;
+
+    class PublicUser identityStyle;
+    class Auth authBox;
+    class Binding bindingBox;
+    class MemberBox,RoleBox innerBox;
+    class AllUsers memberIdStyle;
+    class Role roleStyle;
+    class Policy policyStyle;
+    class Attach attachStyle;
+    class Resource resourceStyle;
+
+```
+
+### **5.8 Controlling access to services and jobs**
+
+To **control access** to **individual Cloud Run services** or **jobs**:
+
+- **Add** a **principal** to a **service** or **job** with the desired role. You can add individual users or principals (identities) to a Cloud Run service or job with the desired roles and permissions in the Google Cloud console, or with the `gcloud run [services | jobs] add-iam-policy-binding` command.
+    - For example, to **invoke** a **Cloud Run service** with a **service account**, you can grant the invoke permission to the member account with this gcloud CLI command:
+
+```bash
+gcloud run services add-iam-policy-binding my-service –-member=MEMBER_TYPE –-role=role
+gcloud run services add-iam-policy-binding my-service –-member=serviceAccount:sa_email –-role=roles/run.invoker
+```
+
+- **Remove** a **principal** from a **role** for a **service** or **job**. To remove principals from a role for a service or job, use the console or the `gcloud run [services | jobs] remove-iam-policy-binding` command.
+
+```bash
+gcloud run jobs remove-iam-policy-binding my-job –-member=MEMBER_TYPE –-role=role
+```
+
+- To **control access** to **all Cloud Run services** or **jobs** in a **project**, use **project-level IAM**. To grant access to principals on all services and jobs in a project, you can use project-level IAM with the gcloud projects add-iam-policy-binding command.
+
+```bash
+gcloud projects add-iam-policy-binding my-project-id –-member=MEMBER_TYPE –-role=role
+```
+
+### **5.9 Controlling network access**
+
+- In addition to the **IAM authentication methods** discussed previously, **network ingress settings** is another way to **manage access to a service**.
+- These methods are **independent** of each other, but for a layered approach to managing access, you can use both.
+- To **control network access** to your service, **Cloud Run** provides **three ingress settings** at the **service level**:
+
+    - **All** - This is the **least restrictive default setting**, that **allows all requests** including those sent directly **from the internet** to the default `run.app` URL or **custom domain** of your service.
+    - **Internal** - This is the **most restrictive setting**, that only allows requests from:
+        
+        - **Internal HTTP(S) load balancer**
+        - **Resources** that are **allowed by any VPC Service Controls perimeter** that contains your **Cloud Run service**. [VPC Service Controls](https://docs.cloud.google.com/vpc-service-controls/docs/overview?hl=en) is a Google Cloud feature that lets you set up a secure perimeter to guard against data exfiltration. Both the default run.app URL and custom domains are subject to VPC Service Controls.
+        - **VPC networks** in the **same project or VPC Service Controls perimeter** as your Cloud Run service.
+        - **Google Cloud services:** **Cloud Tasks**, **Eventarc**, **Pub/Sub**, and **Workflows** if they are in the **same project** or **VPC SC perimeter** as your Cloud Run service. Requests from these sources stay within the Google network, even if they access your service at the run.app URL.
+        - Requests from other sources, including the internet, cannot reach your service at the run.app URL or custom domains.
+    
+    - **Internal and Cloud Load Balancing** - allows requests from:
+
+        - **Resources** that are **allowed** by the **more restrictive Internal setting**.
+        - **External HTTP(S) load balancer**, but not directly from the internet.
+
+- For more details on using **VPC service controls with Cloud Run**, view the [documentation](https://docs.cloud.google.com/run/docs/securing/using-vpc-service-controls?hl=en).
+
+```mermaid
+flowchart LR
+    %% Column 1: All
+    subgraph All["All"]
+        direction TB
+        URLs["https://*.run.app<br/>https://your.domain"]
+        Internet1(("https://"))
+        CR1["Cloud Run<br/>service"]
+        NoteAll["Least restrictive<br/>Public internet access allowed."]
+
+        URLs -.-> CR1
+        Internet1 --> CR1
+        CR1 ~~~ NoteAll
+    end
+
+    %% Column 2: Internal
+    subgraph Internal["Internal"]
+        direction TB
+        IntLB["Internal<br/>HTTP(S)<br/>Load<br/>Balancer"]
+
+        subgraph VPCSC["VPC SC"]
+            direction TB
+            VPC["VPC"]
+            CR2["Cloud Run<br/>service"]
+            Src["Internal Services<br/>(Logs, Pub/Sub, Cloud Scheduler, etc.)"]
+
+            VPC --> CR2
+            Src --> CR2
+        end
+
+        NoteInt["Most restrictive"]
+
+        IntLB --> CR2
+        VPCSC ~~~ NoteInt
+    end
+
+    %% Column 3: Internal and Cloud Load Balancing
+    subgraph Hybrid["Internal and Cloud Load Balancing"]
+        direction TB
+        Internet2(("https://"))
+        ExtLB["External<br/>HTTP(S)<br/>Load<br/>Balancer"]
+        Internet3(("https://"))
+        CR3["Cloud Run<br/>service"]
+        NoteHyb["Requests are not allowed<br/>directly from the internet."]
+
+        Internet2 --> ExtLB
+        ExtLB --> CR3
+        Internet3 -.-x|"Blocked"| CR3
+        CR3 ~~~ NoteHyb
+    end
+
+    %% Visual separation matching the '+' sign
+    Internal ~~~|"+"| Hybrid
+
+    %% Styling to match the image
+    classDef colBox fill:#f1f3f4,stroke:#dadce0,color:#1a73e8;
+    classDef vpcBox fill:#ffffff,stroke:#3c4043,stroke-dasharray: 5 5,color:#202124;
+    classDef crStyle fill:#d2e3fc,stroke:#4285f4,color:#202124;
+    classDef intLbStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef extLbStyle fill:#188038,stroke:#137333,color:#ffffff;
+    classDef netStyle fill:#ffffff,stroke:#3c4043,color:#e37400;
+    classDef textOnly fill:none,stroke:none,color:#202124;
+
+    class All,Internal,Hybrid colBox;
+    class VPCSC vpcBox;
+    class CR1,CR2,CR3 crStyle;
+    class IntLB intLbStyle;
+    class ExtLB extLbStyle;
+    class Internet1,Internet2,Internet3 netStyle;
+    class URLs,NoteAll,NoteInt,NoteHyb,VPC,Src textOnly;
+```
+
+*This diagram compares the **three Cloud Run ingress network access settings** — All (public internet), Internal (restricted to VPC and internal load balancing), and Internal and Cloud Load Balancing (blocking direct internet requests in favor of load-balanced traffic).*
+
+
+### **5.10 Connecting to a VPC network**
+
+- A **Virtual Private Cloud (VPC) network** is a virtual version of a physical network, implemented **inside Google's production network**.
+- It’s a **global resource** that consists of a **list** of r**egional virtual subnetworks (subnets)** in data centers, all connected by a **global wide area network**.
+- To **connect** a **Cloud Run** service or job directly to your **VPC network** to access VM instances, Memorystore instances, and other resources with an internal IP address, use **Serverless VPC Access**.
+- With Serverless VPC Access, you can send requests and receive responses to and from your VPC network using **internal DNS and internal IP addresses**, so that traffic is not exposed to the internet.
+- To configure Serverless VPC Access:
+    - **Enable** the **Serverless VPC Access API**.
+    - Create a **Serverless VPC Access connector** in your **Google Cloud project**.
+    - **Attach** the **connector to a VPC network** and region.
+    - **Configure** your **Cloud Run** service or job to **use the connector**.
+
+```bash
+gcloud run deploy my-service --image my-image --vpc-connector my-connector
 ```
