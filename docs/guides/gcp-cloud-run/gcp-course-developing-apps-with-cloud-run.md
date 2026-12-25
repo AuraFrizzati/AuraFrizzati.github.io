@@ -1699,7 +1699,7 @@ gcloud run deploy billing-service \
 
 ```bash
 BILLING_SERVICE_URL=$(gcloud run services list \
-    --format= 'value(URL)' \
+    --format='value(URL)' \
     --filter="billing-service")
 ```
 
@@ -1792,7 +1792,7 @@ gcloud run services delete billing-service
 2. **Redeploy** the billing service with the correct configuration:
 
 ```bash
-gcloud run services deploy billing-service \
+gcloud run deploy billing-service \
     --image gcr.io/qwiklabs-resources/gsp723-parking-service \
     --region $LOCATION \
     --no-allow-unauthenticated
@@ -1829,7 +1829,8 @@ BILLING_INITIATOR_EMAIL=$(gcloud iam service-accounts list \
 # Grant the Cloud Run Invoker role on the project
 gcloud projects add-iam-policy-binding $PROJECT_ID \
     --member="serviceAccount:${BILLING_INITIATOR_EMAIL}" \
-    --role="roles/run.invoker"
+    --role="roles/run.invoker" \
+    --condition=None
 ```
 
 The service account Billing Initiator now has the **authorization** to **invoke a Cloud Run service**, using an **IAM policy binding on your project**.
