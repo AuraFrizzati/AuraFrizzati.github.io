@@ -1641,7 +1641,142 @@ gcloud pubsub topics add-iam-policy-binding my-topic \
 
 ---
 
-## **9. Implementing Least Privilege IAM Policy Binding in Cloud Run [APPRUN]**
+## **9. LAB: Implementing Least Privilege IAM Policy Binding in Cloud Run [APPRUN]**
+
+[https://www.skills.google/paths/19/course_templates/559/labs/564957](https://www.skills.google/paths/19/course_templates/559/labs/564957)
+
+### Overview
+
+- The **principle of least privilege** states that a **resource** should only have **access** to the **exact set of resources it needs** in order to function. For example, if a service is performing an automated database backup, the service should be restricted to read-only permissions on exactly one database. Similarly, if a service is only responsible for encrypting data, it should not have permissions for decrypting data.
+
+- In **Cloud Run**, if a **service** is **deployed without specifying a service account**, a **default service account** is used. The default service account used is the **Compute Engine service account** which has the **broad Editor role** on the **project**. Because of policy binding inheritance, this service account has **read and write permissions on most resources** in your project. While convenient, it's an **inherent security risk** as resources can be created, modified, or deleted with this service account.
+
+- To **mitigate** this **risk** and implement the principle of least privilege, you should **create a service account** that serves as the **service's identity**, and **grant** the **minimum set of permissions to the account** that are required for the service's functionality.
+
+### Objectives:
+1. Configure your environment and enable the Cloud Run API
+2. Create and deploy a public Cloud Run service
+3. Test the service with unauthenticated requests
+4. Create a service account with minimum permissions
+5. Use the gcloud CLI to authenticate with the SA and invoke a Cloud Run service
+6. Implement least privilege by granting the minimum set of permissions required to invoke a service on Cloud Run
+
+### Task 1: Configure the environment
+
+Set up the **environment variables** in Cloud Shell to make the provisioning process more flexible
+
+```bash
+# enable Cloud Run API
+gcloud services enable run.googleapis.com
+
+# create a LOCATION env variable
+LOCATION=REGION
+
+# set the default Cloud Run region
+gcloud config set run/region $LOCATION
+```
+
+### Task 2: Create and deploy a public service
+
+Quickway Parking has a Cloud Run billing service that they would like to make more secure. You will need to:
+
+- Deploy the billing service from an image
+- Test the service by invoking it without any authentication 
+
+### Deploying with Cloud Run
+The Quickway dev team already has an image of the billing application available on GCP.
+
+1. **Deploy** the billing **application image** to **Cloud Run**
+
+```bash
+gcloud run deploy billing-service \
+    --image gcr.io/qwiklabs-resources/gsp723-parking-service \
+    --region $LOCATION \
+    --allow-unauthenticated
+```
+
+2. Assign the **URL** of the **new service** to an **env variable**
+
+```bash
+BILLING_SERVICE_URL=$(gcloud run services list \
+    --format= 'value(URL)' \
+    --filter="billing-service")
+```
+
+3. Invoke the service without any authorization
+
+```bash
+curl -X POST -H "Content-Type: application/json" $BILLING_SERVICE_URL -d '{"userid": "1234", "minBalance": 100}'
+```
+
+4. Check in the **logs** the entries containing `minBalance`:
+
+```bash
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="billing-service" AND "minBalance"' \
+    --limit=10 \
+    --format="table(tiemstamp, textPayload, jsonPayload)"
+```
+
+5. View the permissions (IAM policy) for Cloud Run service `billing-service`:
+
+```bash
+gcloud run services get-iam-policy billing-service --region=$LOCATION
+```
+
+In the output, you'll see the IAM policy bindings attached to the service. Because it was deployed with `--allow-unauthenticated`, it will show `allUsers` granted the `roles/run.invoker` **role**.
+
+By **removing** the `--allow-unauthenticated` **permission** you can use the **Cloud Run default permissions** to **secure the service**, or you can explicitly specify the `no-allow-unauthenticated `**permission**. By making these changes, the Security team will be a lot happier with the overall design.
+
+With Google Cloud, always try to use **least privilege permissions** in your solution
+
+### Task 3: Authenticating service requests
+
+The team updates the application design:
+- **Remove unauthenticated public access** to the billing service.
+- **Create a new service account** with appropriate permissions to **invoke the billing service**.
+
+```mermaid
+flowchart TB
+    %% BEFORE: Unauthenticated public access
+    subgraph Before["Before: Public / Unauthenticated (--allow-unauthenticated)"]
+        direction LR
+        U1["Users<br/>(allUsers)"]
+        subgraph GCP1["Google Cloud — Microservices"]
+            CR1["Billing service<br/>Cloud Run<br/>(Unauthenticated)"]
+        end
+        U1 -->|"Direct public access"| CR1
+    end
+
+    %% AFTER: Authenticated via Service Account
+    subgraph After["After: Authenticated (--no-allow-unauthenticated)"]
+        direction LR
+        U2["Users<br/>(Identity)"]
+        subgraph GCP2["Google Cloud"]
+            direction LR
+            SA["Service account<br/>(IAM)"]
+            subgraph Micro["Microservices"]
+                CR2["Billing service<br/>Cloud Run<br/>(Authenticated)"]
+            end
+            SA --> CR2
+        end
+        U2 --> SA
+    end
+
+    %% Styling to match the lab diagrams
+    classDef boxStyle fill:#f8f9fa,stroke:#dadce0,color:#202124;
+    classDef microStyle fill:#e8f0fe,stroke:#d2e3fc,color:#202124;
+    classDef nodeStyle fill:#ffffff,stroke:#dadce0,color:#202124;
+    classDef saStyle fill:#e8f0fe,stroke:#4285f4,color:#202124;
+    classDef crUnauth fill:#fce8e6,stroke:#d93025,color:#202124;
+    classDef crAuth fill:#e6f4ea,stroke:#188038,color:#202124;
+
+    class Before,After,GCP1,GCP2 boxStyle;
+    class Micro microStyle;
+    class U1,U2 nodeStyle;
+    class SA saStyle;
+    class CR1 crUnauth;
+    class CR2 crAuth;
+```
 
 
 ### Summary:
