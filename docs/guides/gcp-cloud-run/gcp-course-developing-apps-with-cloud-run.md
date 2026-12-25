@@ -2112,6 +2112,119 @@ cloud secrets add-iam-policy-binding my-secret-id \
 
 ## **11. Development and testing**
 
+In this section, we discuss how you can **develop** and **test your applications locally** before deploying them to Cloud Run.
+
+### **11.1 Is your application a good fit for Cloud Run?**
+
+In order to be a **good fit for Cloud Run**, your **application** needs to meet all of the following **criteria**. Your application:
+- **Serves requests**, **streams**, or **events** delivered over **HTTP**, **HTTP/2**, **WebSockets**, or **gRPC**, or **executes to completion**.
+- Does **not** require a local persistent file system, but either a **local ephemeral file system** or a **network file system**.
+- Is built to **handle multiple instances** of the **app running simultaneously**.
+- Does **not** require more than **8 CPU** and **32 GiB** of memory per instance.
+- Meets **one of the following criteria**:
+    - Is **containerized**.
+    - Is written in [**Go, Java, Node.js, Python, or .NET**](https://docs.cloud.google.com/run/docs/deploying-source-code?hl=en#supported).
+    - You **can** otherwise **containerize it**.
+
+If your app meets those criteria, then it’s a good fit for Cloud Run!
+
+```mermaid
+flowchart LR
+    %% Left Side: Use Cases / Triggers
+    subgraph Sources["Cloud Run Use cases"]
+        direction TB
+        Web["✓ WEBSITE<br/>(Web Browser)"]
+        API["✓ REST API BACKEND<br/>(Mobile App)"]
+        Data["✓ DATA PROCESSING<br/>✓ SCHEDULED WORKFLOW<br/>(Cloud Storage)"]
+    end
+
+    %% Middle: Messaging & Compute
+    PubSub["Pub/Sub"]
+    CloudRun(("Cloud Run"))
+
+    %% Right Side: Storage & Analytics
+    subgraph Destinations[" "]
+        direction TB
+        CloudSQL["Cloud SQL"]
+        Firestore["Firestore"]
+        BigQuery["BigQuery"]
+    end
+
+    %% Connections
+    Web --> CloudRun
+    API --> CloudRun
+    Data -->|"NEW FILE"| PubSub
+    PubSub -->|"PUSH"| CloudRun
+
+    CloudRun --> CloudSQL
+    CloudRun --> Firestore
+    CloudRun -->|"STORE DATA"| BigQuery
+
+    %% Styling
+    classDef containerStyle fill:#f8f9fa,stroke:#202124,stroke-width:2px,color:#202124;
+    classDef invisibleBox fill:none,stroke:none;
+    classDef nodeStyle fill:#ffffff,stroke:#202124,stroke-width:2px,color:#202124;
+    classDef crStyle fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,color:#202124;
+    classDef gcpStyle fill:#e1f0ff,stroke:#4285f4,stroke-width:2px,color:#202124;
+
+    class Sources containerStyle;
+    class Destinations invisibleBox;
+    class Web,API,Data nodeStyle;
+    class CloudRun crStyle;
+    class PubSub,CloudSQL,Firestore,BigQuery gcpStyle;
+```
+
+*This diagram illustrates **common Cloud Run use cases**—including **serving websites**, **REST API backends**, and **event-driven data processing** or **scheduled workflows** (triggered via **Cloud Storage** and **Pub/Sub push**)—that connect to **downstream data stores** like Cloud SQL, Firestore, and BigQuery*
+
+### **11.2 Cloud Run developer workflow**
+
+```mermaid
+flowchart LR
+    %% Step 1: Write your code
+    subgraph Step1["1. Write your code"]
+        direction TB
+        SC["Source code<br/>&lt;/&gt;"]
+    end
+
+    %% Build Icon
+    Build(("🔧"))
+
+    %% Step 2: Build and package
+    subgraph Step2["2. Build and package"]
+        direction TB
+        subgraph Img["Container image"]
+            App(["Application"])
+        end
+    end
+
+    %% Step 3: Deploy to Cloud Run
+    subgraph Step3["3. Deploy to Cloud Run"]
+        direction TB
+        WebApp["Web application"]
+    end
+
+    %% Connections
+    SC --> Build
+    Build --> Img
+    Img --> WebApp
+
+    %% Styling to match the image
+    classDef stepBox fill:none,stroke:none,color:#ffffff,font-weight:bold;
+    classDef grayBox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef scStyle fill:#f1f3f4,stroke:#e37400,stroke-width:2px,color:#e37400;
+    classDef buildStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef appStyle fill:#1a73e8,stroke:#1557b0,color:#ffffff;
+    classDef webStyle fill:#f1f3f4,stroke:#9aa0a6,color:#202124;
+
+    class Step1,Step2,Step3 stepBox;
+    class Img grayBox;
+    class SC scStyle;
+    class Build buildStyle;
+    class App appStyle;
+    class WebApp webStyle;
+```
+
+*This diagram illustrates the **three-step Cloud Run developer workflow**: **writing source code**, **building and packaging** it into a **container image**, and **deploying it as a web application** to Cloud Run.*
 
 ### Summary:
 - 
