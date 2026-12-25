@@ -1592,9 +1592,52 @@ flowchart TD
 
 ## **8. Principle of least privilege**
 
+### **8.1 Types of IAM roles**
+
+There are **3 types of roles** in **IAM**:
+
+- **Basic**: **Admin**, **Writer** and **Reader** (legacy: **Owner**, **Editor**, **Viewer**)
+    - Very **powerful roles** with **permissions** that **span all services**
+    - Do **not** grant these roles by default in **production environments**. Instead **grant** the **most limited predefined** or **custom roles** that meet your needs  
+- **Predefined**: 
+    - **Granular roles** to use a **specific service/resource**
+    - **Managed by GCP**
+    - e.g.: Cloud Run Admin, Pub/Sub Publisher, Cloud Tasks Enqueuer
+- **Custom**:
+    - They provide **granular access** to a **user-specified** list of **permissions** 
+
+### **8.2 Default service account in Cloud Run**
+
+- If you **deploy a Cloud Run service** and do not specify a service account, a default SA is used: the **Compute Engine Default SA** (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`), which has the **broad Editor role** on the **project**
+- Because of policy binding inheritance, the **default service account** has **read** and **write permissions** on **most resources** in your **project**.
+- While convenient, it’s an **inherent security risk** as resources can be created, modified, or deleted with this service account.
+
+### **8.3 Use the principle of least privilege**
+
+To mitigate the security risk due to the use of the Compute Engine SA, you should:
+
+1. Create a **new user-managed SA** (`SERVICE_ACCOUNT_NAME@PROJECT_ID.iam.gserviceaccount.com`) for a **Cloud Run service**
+    - You can create a SA in GCP using the console or with gcloud CLI
+2. **Configure the SA** as the **Cloud Run service's identity**
+    - You can set the service account for a Cloud Run service when you create or update a service, and when you deploy a new service revision. This can be done in the Google Cloud console, the gcloud CLI, a YAML file, or with Terraform.
+3. Add **policy bindings** for this **identity** with **predefined** or **custom roles** on resources that your service needs to access
+    - By default a new SA does not have any permissions. You’ve just created it, and it doesn’t appear in any policy binding. If you call any Google Cloud API from code that runs as part of the Cloud Run service, the call will be rejected by IAM.
+    - To grant the service account permissions, you add a policy binding with the appropriate role for the service account member, to the IAM policy that is attached to the required resource.
+    - For example, to enable your Cloud Run service to publish a message to a Pub/Sub topic, add a policy binding with the role Pub/Sub Publisher to the IAM policy that’s attached to the topic. 
+
+```bash
+gcloud pubsub topics add-iam-policy-binding my-topic \
+–-member="my-service-account-email" –-role="roles/pubsub.publisher"
+```
+
+[Introduction to service identity](https://docs.cloud.google.com/run/docs/securing/service-identity)
+
 
 ### Summary:
-- 
+- A Cloud Run service has access to a default service account.
+- Google client libraries use the default service account to call Google Cloud APIs.
+- The default service account has the Editor basic role, which has broad permissions across all services.
+- In production environments, you must replace the default service account with a user-managed per-service account with predefined roles.
 
 ---
 
