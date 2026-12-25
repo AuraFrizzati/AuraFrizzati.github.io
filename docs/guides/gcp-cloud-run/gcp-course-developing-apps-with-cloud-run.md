@@ -1881,6 +1881,8 @@ gcloud auth activate-service-account --key-file=key.json
 2. Check in the **logs** the entries containing `minBalance`:
 
 ```bash
+gcloud config set account <STUDENT_EMAIL>
+
 gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="billing-service" AND "minBalance"' \
     --limit=10 \
     --format="table(tiemstamp, textPayload, jsonPayload)"
@@ -1989,6 +1991,8 @@ You remove the permission previously granted to the service account on the proje
 1. get the service account identity email and save it in an environment variable:
 
 ```bash
+gcloud config set account <STUDENT_EMAIL>
+
 BILLING_INITIATOR_EMAIL=$(gcloud iam service-accounts list --filter="Billing Initiator" --format="value(EMAIL)"); echo $BILLING_INITIATOR_EMAIL
 ```
 
@@ -2014,6 +2018,8 @@ gcloud run services add-iam-policy-binding billing-service --region $LOCATION \
 1. Invoke the first Cloud Run billing service with an identity token generated from the service account:
 
 ```bash
+gcloud auth activate-service-account --key-file=key.json
+
 curl -X POST -H "Content-Type: application/json" \
   -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
   $BILLING_SERVICE_URL -d '{"userid": "1234", "minBalance": 700}'
@@ -2035,6 +2041,27 @@ You should now receive a permissions error indicating that the service account h
 
 ## **10. Secrets and environmental variables**
 
+### **10.1 Environmental variables in Cloud Run**
+
+- **Environment variables** are **key-value pairs** that can be used by your **service’s application code** to control functionality.
+- When you set environment variables in Cloud Run, they are **injected into your application container** and are made **accessible** to your **code**.
+- There are certain reserved environment variables that **cannot** be set. A list of these variables is documented in the [**container runtime contract**](https://docs.cloud.google.com/run/docs/container-contract?hl=en#env-vars).
+- You can **set environment variables** when **creating** or **updating** a service or job, or when **deploying a new service revision**.
+- You can **set default environment variables** in the container with the `ENV` statement in a **Dockerfile**. An environment variable set with the same name on a Cloud Run service or job overrides the value set in the default variable.
+
+```bash
+# service
+gcloud run deploy my-service --image \
+my-container-image-url \
+--update-env-vars FOO=bar,BAZ=boo
+```
+
+```bash
+# job
+gcloud run jobs create my-job --image \
+my-container-image-url \
+--update-env-vars FOO=bar,BAZ=boo
+```
 
 ### Summary:
 - 
