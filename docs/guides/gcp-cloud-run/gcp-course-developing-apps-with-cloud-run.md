@@ -1732,6 +1732,7 @@ With Google Cloud, always try to use **least privilege permissions** in your sol
 ### Task 3: Authenticating service requests
 
 The team updates the application design:
+
 - **Remove unauthenticated public access** to the billing service.
 - **Create a new service account** with appropriate permissions to **invoke the billing service**.
 
@@ -1778,9 +1779,256 @@ flowchart TB
     class CR2 crAuth;
 ```
 
+#### Update the service to require authentication
 
-### Summary:
-- 
+Now that you understand more about the permissions used with Cloud Run, correct the authentication permissions applied to the Billing service:
+
+1. **Delete** the **existing deployed service**:
+
+```bash
+gcloud run services delete billing-service
+```
+
+2. **Redeploy** the billing service with the correct configuration:
+
+```bash
+gcloud run services deploy billing-service \
+    --image gcr.io/qwiklabs-resources/gsp723-parking-service \
+    --region $LOCATION \
+    --no-allow-unauthenticated
+```
+
+Redeploying the service means it **no longer allows unauthenticated access** at its service URL. In addition, the **access permission** to **invoke the service** has been **removed**.
+
+3. **Invoke** the billing service again:
+
+```bash
+curl -X POST -H "Content-Type: application/json" $BILLING_SERVICE_URL -d '{"userid": "1234", "minBalance": 100}'
+```
+
+The output is a permissions error since the service now requires authentication.
+
+#### Grant permissions to the Billing Initiator service account
+
+- To invoke the billing service you will need an **identity or service account** with appropriate **permissions**, and **bind** that **identity** to the **service**.
+
+- Note: To enforce least-privilege IAM, the **Billing Initiator** (`billing-initiator`) **service account** has been pre-created in your project (`billing-initiator@<PROJECT_ID>.iam.gserviceaccount.com`).
+
+- This can be done in the Google Cloud console, or with the gcloud command line interface.
+
+```bash
+# Get your current project ID
+PROJECT_ID=$(gcloud config get-value project)
+
+# Get the Billing Initiator service account email
+BILLING_INITIATOR_EMAIL=$(gcloud iam service-accounts list \
+    --filter="displayName:'Billing Initiator'" \
+    --format="value(email)" \
+    )
+
+# Grant the Cloud Run Invoker role on the project
+gcloud projects add-iam-policy-binding $PROJECT_ID \
+    --member="serviceAccount:${BILLING_INITIATOR_EMAIL}" \
+    --role="roles/run.invoker"
+```
+
+The service account Billing Initiator now has the **authorization** to **invoke a Cloud Run service**, using an **IAM policy binding on your project**.
+
+### Task 4: Invoke the service with authentication
+
+Now that you have a service account with the appropriate permission, you can use it to invoke your Cloud Run service.
+
+1. Get the service account identity email and save it in an environment variable:
+
+```bash
+BILLING_INITIATOR_EMAIL=$(gcloud iam service-accounts list \
+   --filter="displayName:'Billing Initiator'" \
+   --format="value(email)" \
+   ); echo $BILLING_INITIATOR_EMAIL
+```
+
+2. Assign the URL of the billing service to an environment variable:
+
+```bash
+ BILLING_SERVICE_URL=$(gcloud run services list \
+  --format='value(URL)' \
+  --filter="billing-service")
+```
+
+3. To **authenticate** gcloud using the service account, **generate a key file**:
+
+```bash
+gcloud iam service-accounts keys create key.json --iam-account=${BILLING_INITIATOR_EMAIL}
+```
+
+4. Authorize access to Cloud Run with a service account:
+
+```bash
+gcloud auth activate-service-account --key-file=key.json
+```
+
+#### Invoke the services
+
+1. Invoke the Cloud Run billing service with an identity token generated from the service account:
+
+```bash
+ curl -X POST -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
+  $BILLING_SERVICE_URL -d '{"userid": "1234", "minBalance": 500}'
+```
+
+2. Check in the **logs** the entries containing `minBalance`:
+
+```bash
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="billing-service" AND "minBalance"' \
+    --limit=10 \
+    --format="table(tiemstamp, textPayload, jsonPayload)"
+```
+
+### Task 5: Implement least privilege
+
+- You've used a service account with the appropriate permissions to invoke a Cloud Run service that was previously accessible by anyone. But, have you used the absolute minimum privileges needed to call this specific service?
+
+- To determine if this is true, deploy a second billing service which we will assume should be accessible only by other internal private services, such as Cloud Scheduler.
+
+Here is a diagram of the requirements:
+
+```mermaid
+flowchart LR
+    %% External Users
+    Users["Users<br/>---<br/>Identity"]
+
+    %% Google Cloud Boundary
+    subgraph GCP["Google Cloud"]
+        direction LR
+
+        subgraph Triggers[" "]
+            direction TB
+            SA["Service account<br/>IAM"]
+            Scheduler["Cloud<br/>Scheduler"]
+        end
+
+        subgraph Micro["Microservices"]
+            direction TB
+            BS1["Billing service<br/>Cloud Run<br/>---<br/>Authenticated"]
+            BS2["Billing service 2<br/>Cloud Run<br/>---<br/>Internal"]
+        end
+
+        SA --> BS1
+        Scheduler --> BS2
+    end
+
+    %% Connection
+    Users --> SA
+
+    %% Styling to match the image
+    classDef gcpBox fill:#f8f9fa,stroke:#dadce0,color:#5f6368;
+    classDef microBox fill:#e1f0ff,stroke:#c2dbff,color:#5f6368;
+    classDef invisibleBox fill:none,stroke:none;
+    classDef cardStyle fill:#ffffff,stroke:#dadce0,color:#202124;
+
+    class GCP gcpBox;
+    class Micro microBox;
+    class Triggers invisibleBox;
+    class Users,SA,Scheduler,BS1,BS2 cardStyle;
+
+    %% Blue arrow styling
+    linkStyle 0,1,2 stroke:#1a73e8,stroke-width:2px;
+```
+
+#### Deploy a second service
+
+1. Create a LOCATION environment variable:
+
+```bash
+LOCATION=REGION
+```
+
+2. To simulate a second service, deploy the billing application image to Cloud Run:
+
+```bash 
+gcloud run deploy billing-service-2 \
+  --image gcr.io/qwiklabs-resources/gsp723-parking-service \
+  --region $LOCATION \
+  --no-allow-unauthenticated
+```
+
+3. Assign the URL of the new service to an environment variable:
+
+```bash 
+BILLING_SERVICE_2_URL=$(gcloud run services list \
+  --format='value(URL)' \
+  --filter="billing-service-2")
+```
+
+#### Invoke the second service with the service account identity
+
+1. Authorize access to Cloud Run with the same service account:
+
+```bash
+gcloud auth activate-service-account --key-file=key.json
+```
+
+2. Invoke the second Cloud Run service with an identity token generated from the service account:
+
+```bash
+curl -X POST -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
+  $BILLING_SERVICE_2_URL -d '{"userid": "1234", "minBalance": 900}'
+```
+
+Why was this successful!? It's because when you created the service account, the **Cloud Run Invoker permissions were granted to this account on the project**. Because of inheritance, resources in the project such as the two Cloud Run services inherit those permissions, and as a result, the service account can be used to invoke the services.
+
+#### Restrict service account permissions
+
+To **fully implement least privilege**, the **service account** should **only be granted permissions on the service that it needs**.
+
+You remove the permission previously granted to the service account on the project, and then add the appropriate permissions required to invoke the original billing service.
+
+1. get the service account identity email and save it in an environment variable:
+
+```bash
+BILLING_INITIATOR_EMAIL=$(gcloud iam service-accounts list --filter="Billing Initiator" --format="value(EMAIL)"); echo $BILLING_INITIATOR_EMAIL
+```
+
+2. Remove the permission on the service account for the project:
+
+```bash
+gcloud projects remove-iam-policy-binding $GOOGLE_CLOUD_PROJECT \
+  --member=serviceAccount:${BILLING_INITIATOR_EMAIL} \
+  --role=roles/run.invoker \
+  --condition=None
+```
+
+3. Add the permission to the service account on the billing service:
+
+```bash
+gcloud run services add-iam-policy-binding billing-service --region $LOCATION \
+  --member=serviceAccount:${BILLING_INITIATOR_EMAIL} \
+  --role=roles/run.invoker --platform managed
+```
+
+#### Invoke the services
+
+1. Invoke the first Cloud Run billing service with an identity token generated from the service account:
+
+```bash
+curl -X POST -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
+  $BILLING_SERVICE_URL -d '{"userid": "1234", "minBalance": 700}'
+```
+
+It takes a few seconds for the updated permissions to propagate, after which this invocation should be successful.
+
+2. Try to invoke the second Cloud Run service with an identity token generated from the same service account::
+
+```bash
+curl -X POST -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
+  $BILLING_SERVICE_2_URL -d '{"userid": "1234", "minBalance": 500}'
+```
+
+You should now receive a permissions error indicating that the service account has only the minimum set of permissions required to invoke the first service.
 
 ---
 
