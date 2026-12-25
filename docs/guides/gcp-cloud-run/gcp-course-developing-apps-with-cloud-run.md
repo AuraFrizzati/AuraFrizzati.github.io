@@ -2062,9 +2062,51 @@ gcloud run jobs create my-job --image \
 my-container-image-url \
 --update-env-vars FOO=bar,BAZ=boo
 ```
+### **10.2 Accessing environmental variables**
+
+- To **access environment variables** in your **application code**, you use the **appropriate functions in library modules** that are available for your **programming language**.
+- For example, to access environment variables in your code that is written in **Python**, use the `environ.get` function in the `os` module (e.g. `os.environ.get("key")`)
+- For **Node.js**, use `process.env` (e.g. `process.env.key`), and for **Java** use `System.getenv()` (e.g. `System.getenv("key")`).
+
+### **10.3 Using secrets in Cloud Run**
+
+- Your service or job might need to access downstream services that require **sensitive configuration** such as **API keys**, **passwords**, or other information.
+- For **Cloud Run services**, it’s recommended to store this type of sensitive information in a **secret** that is created in [**Secret Manager**](https://docs.cloud.google.com/secret-manager/docs/overview?hl=en).
+- Secret Manager is a **Google Cloud service** that lets you **store**, **manage**, and **access secrets**.
+- A **secret** is an **object** that contains a **collection of metadata** like r**eplication locations**, **labels**, **permissions**, and other information; and **secret versions**.
+- A **secret version stores** the **actual secret data** such as an API key or password as a text string or binary blob.
+
+You can make a **secret accessible** to your service or job running in **Cloud Run** in either of two ways:
+- **Mount** the **secret** as a **volume**, which makes the secret **available to the container as a file**. Reading a volume always **fetches the secret value from Secret Manager**, so it can be used with the latest version.
+- **Pass a secret** to your Cloud Run service as an **environment variable**. Environment variables are **resolved at instance startup time**, so if you use this method, it’s recommended that you pin the secret to a particular version rather than using latest.
+
+**Any configuration change** such as **updating secrets** leads to the creation of a **new service revision**. Subsequent revisions will also automatically get this configuration setting.
+
+
+```bash
+# secret mounted as a volume
+gcloud run deploy my-service --image \
+my-container-image --update-secrets= \
+SECRET_FILE_PATH=my_secret:VERSION
+
+# secret passed as an environment variable
+gcloud run deploy my-service --image \
+my-container-image --update-secrets= \
+ENV_VAR_NAME=my_secret:VERSION
+```
+
+To allow a Cloud Run service to access a secret, you must grant the **Secret Manager Secret Accessor role** to the **Cloud Run service account**.
+
+```bash
+cloud secrets add-iam-policy-binding my-secret-id \
+–-member="my-service-account-email" –-role="roles/secretmanager.secretAccessor"
+```
 
 ### Summary:
-- 
+- Environment variables are set as key-value pairs and injected into your application container to make them accessible to your service or job.
+- The default value of an environment variable set in the container’s Dockerfile can be overridden when a service is deployed.
+- Use secrets to store and access sensitive information in a Cloud Run service or job.
+- To access a secret, mount it as a volume or provide it as an environment variable for the service or job.
 
 ---
 
