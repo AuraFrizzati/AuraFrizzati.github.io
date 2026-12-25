@@ -1122,14 +1122,400 @@ flowchart LR
 
 - A **Virtual Private Cloud (VPC) network** is a virtual version of a physical network, implemented **inside Google's production network**.
 - It’s a **global resource** that consists of a **list** of r**egional virtual subnetworks (subnets)** in data centers, all connected by a **global wide area network**.
-- To **connect** a **Cloud Run** service or job directly to your **VPC network** to access VM instances, Memorystore instances, and other resources with an internal IP address, use **Serverless VPC Access**.
+- To **connect** a **Cloud Run** service or job directly to your **VPC network** to access VM instances, Memorystore instances, and other resources with an internal IP address, use **Serverless VPC Access**. A Serverless VPC Access connector is a **resource that handles traffic** between your **Cloud Run** service or job and your **VPC network**.
+
 - With Serverless VPC Access, you can send requests and receive responses to and from your VPC network using **internal DNS and internal IP addresses**, so that traffic is not exposed to the internet.
 - To configure Serverless VPC Access:
     - **Enable** the **Serverless VPC Access API**.
     - Create a **Serverless VPC Access connector** in your **Google Cloud project**.
-    - **Attach** the **connector to a VPC network** and region.
+    - **Attach** the **connector to a VPC network** and **region**.
+        - The **region** that is configured for the **connector** must **match** the **region where your service or job is deployed**.
+        - Configure the connector with an **unused /28 subnet** or **non-overlapping /28 CIDR range**. The subnet or CIDR range must be used exclusively by the connector and no other resources.
+        - You can create a connector in the Google Cloud console, with the Google Cloud CLI, or with Terraform.
     - **Configure** your **Cloud Run** service or job to **use the connector**.
+        - You can do this in the Google Cloud console, with the Google Cloud CLI, YAML file, or Terraform. For an internal Cloud Run service, you should set all egress from the service to use the VPC connector
+        - You can also restrict your connector’s access to the resources in your VPC network with firewall rules. 
+        
+[Compare Direct VPC egress and VPC connectors](https://docs.cloud.google.com/run/docs/configuring/connecting-vpc?hl=en)
 
 ```bash
 gcloud run deploy my-service --image my-image --vpc-connector my-connector
 ```
+
+### Summary:
+- **Identity and Access Management (IAM)** is a Google Cloud **service** that lets you **create** and **manage permissions** for **Google Cloud resources**.
+- To **authorize calls made to Google Cloud APIs**, IAM uses **policies** that are **attached to resources**.
+- To **control access**, you can **add individual users or principals (identities)** to a **Cloud Run** service or job with the desired **roles** and **permissions**.
+- To **control network access to your service**, configure **Cloud Run ingress settings** at the service level.
+- To **connect** a **Cloud Run** service or job directly to your **VPC network** to access VM instances, Memorystore instances, and other resources with an internal IP address, use **Serverless VPC Access**.
+
+---
+
+## **6. Service Accounts and Identity**
+
+- **GCP** is a **collection of APIs** that let you **create virtual resources**
+- You **invoke** these **APIs** from your **Cloud Run application code** with **client libraries**
+- Cloud Run services use **service accounts** to **invoke GCP APIs**
+
+### **6.1 Example GCP APIs**
+
+Here are some examples of GCP products with an example API call operation:
+
+- Cloud Build: submit a build
+- Cloud Run: create a service
+- Compute Engine: start a VM
+- Artifact registry: push a container image
+- Cloud SQL: create an instance
+- Cloud Storage: create a bucket
+
+To interact with these services APIs, you can use the gcloud CLI, the web console, a client library or any other process that calls the API, like Terraform
+
+### **6.2 Example API call from an application**
+
+- Here is an example API call from an application using a client library.
+- **Pub/Sub** is a **message broker service** on Google Cloud that you can use to **send messages** between services **asynchronously**.
+- To publish a message to Pub/Sub from a Python application, you would use the **pubsub client library** as shown in the sample code. The **client library handles the API call** to `pubsub.googleapis.com`.
+- For most Google Cloud services, there are client libraries available for Go, Java, Node.js, Python, Ruby, PHP, C# and C++ programming languages. [https://cloud.google.com/apis/docs/cloud-client-libraries](https://cloud.google.com/apis/docs/cloud-client-libraries)
+
+```pyton
+from google.cloud import pubsub_v1
+
+## initialise the client object to communicate with GCP Pub/Sub
+publisher = pubsub_v1.PublisherClient() 
+
+## API call
+publisher.publish(topic_path, data) 
+```
+
+```mermaid
+
+flowchart LR
+    %% Your Application
+    subgraph App["Your application"]
+        direction TB
+        subgraph Flow[" "]
+            direction LR
+            Code["Your code"] -->|"Publish<br/>message"| Client["Client library"]
+        end
+    end
+
+    %% Google Cloud
+    subgraph GCP["Google Cloud"]
+        direction TB
+        API["Pub/Sub<br/>API"]
+        Endpoint["https://pubsub.googleapis.com"]
+        API ~~~ Endpoint
+    end
+
+    %% Connections
+    Client -->|"API call"| API
+    Note -.-> Client
+
+    %% Styling to match the image
+    classDef appBox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef innerInvisible fill:none,stroke:none;
+    classDef orangeBox fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef codeBox fill:#dadce0,stroke:#bdc1c6,color:#202124;
+    classDef gcpBox fill:#e8f0fe,stroke:#d2e3fc,color:#202124;
+    classDef apiStyle fill:#1a73e8,stroke:#1557b0,color:#ffffff;
+    classDef textOnly fill:none,stroke:none,color:#3c4043;
+
+    class App appBox;
+    class Flow innerInvisible;
+    class Code,Client orangeBox;
+    class Snippet codeBox;
+    class GCP gcpBox;
+    class API apiStyle;
+    class Endpoint,Note textOnly;
+
+```
+
+### **6.3 Publishing a message requires authorisation**
+
+- In the example, the **application code** uses the **Pub/Sub client library** to send an **API call** to `pubsub.googleapis.com`. **IAM** will **inspect the request** and **identify your application** by the **credentials** of the API requests
+-  Now that **IAM** has the identity, it will need to figure out **what operations are allowed** for the **identity** to perform on the **Pub/Sub topic**.
+- **IAM** achieves this by **checking the policy bindings** in an **IAM policy** you **attach** to the **Pub/Sub topic**.
+
+```mermaid
+flowchart LR
+    %% Your Application
+    subgraph App["Your application"]
+        direction TB
+        Code["Code +<br/>Client library"]
+    end
+
+    %% IAM
+    subgraph IAMBox["IAM"]
+        direction TB
+        Gate["Barrier / Auth Check"]
+    end
+
+    %% Policy and Attachment
+    Policy["IAM Policy"]
+    Attach(("📎"))
+
+    %% Google Cloud
+    Endpoint["https://pubsub.googleapis.com"]
+    subgraph GCP["Google Cloud"]
+        direction TB
+        API["Pub/Sub<br/>API"]
+        Topic["Pub/Sub Topic"]
+        API --> Topic
+    end
+
+    %% Connections
+    Code -->|"API call<br/>Publish message"| IAMBox
+    IAMBox -->|"Reject (if not authorized)"| Code
+    IAMBox -->|"Check IAM<br/>policy"| Policy
+    Policy --> Attach
+    Attach -->|"attached to"| Topic
+    IAMBox --> API
+
+    %% Visual alignment for endpoint label
+    Endpoint ~~~ GCP
+
+    %% Styling to match the image
+    classDef appBox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef orangeBox fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef iamBox fill:#e8eaed,stroke:#dadce0,color:#202124;
+    classDef gateStyle fill:#9aa0a6,stroke:#5f6368,color:#ffffff;
+    classDef policyStyle fill:#4285f4,stroke:#1a73e8,color:#ffffff;
+    classDef attachStyle fill:#188038,stroke:#188038,color:#ffffff;
+    classDef gcpBox fill:#e8f0fe,stroke:#d2e3fc,color:#202124;
+    classDef apiStyle fill:#1a73e8,stroke:#1557b0,color:#ffffff;
+    classDef textOnly fill:none,stroke:none,color:#202124;
+
+    class App appBox;
+    class Code orangeBox;
+    class IAMBox iamBox;
+    class Gate gateStyle;
+    class Policy policyStyle;
+    class Attach attachStyle;
+    class GCP gcpBox;
+    class API,Topic apiStyle;
+    class Endpoint textOnly;
+
+    %% Edge styling (green for allowed, red for check/reject)
+    linkStyle 1 stroke:#d93025,stroke-width:2px;
+    linkStyle 2 stroke:#d93025,stroke-width:2px;
+    linkStyle 5 stroke:#188038,stroke-width:2px;
+    linkStyle 0 stroke:#5f6368,stroke-width:2px;
+```
+
+### **6.4 Policy binding**
+
+- A **policy binding** binds one or more members (**identities**) to a **single role**. 
+- A **role** contains a **set of permissions** that allows the member identity to **perform specific actions on GCP resources**. For example, the **Pub/Sub Publisher role** includes the `pubsub.topics.publish` permission that provides access to publish messages to a topic
+- **IAM** supports the following **types of identities**:
+    - **Human identities**: your GCP account is a human identity which you use to sign in to GCP. Your Google account can also be part of a group or a domain. They correspond to **user accounts**
+    - **Service account**: used by **machines** or **applications**. Examples of machines with a service identity are a VM, a Cloud Run service, a Cloud Run function or other services
+    - **All users**: a special identifier to **allow everyone** or **allow public access** to a service on GCP
+- A **member** can be **attached** to **multiple policy bindings** in an **IAM policy**, enabling that mamber to have **more than one role** 
+
+### **6.5 Service account**
+
+- A **service account** is a special **type of identity** that is meant to be used by **machines**, **applications** or **services**
+- It is **identified** by its **email address**, which is **unique** to the account
+- Service accounts differ from user accounts in a few key ways:
+    - It does **not** have a **password** and **can't sign in** using a browser or cookies
+    - You can let other users or service accounts act on behalf of a service account
+    - Service accounts are **not** members of your Google Workspace domain, unlike user accounts, although you can add them to groups
+
+#### Service account usage
+
+- If you run code somewhere, for example on a VM, in a Cloud Run service or as a part of a build in Cloud Build, you have access to a **built-in service account**
+- If you use one of the **client libraries** to **connect** to **GCP APIs**, the libraries will **automatically use** the **built-in service account** for **authentication**
+- You can always **replace** the built-in service account with your own **user-managed service account**, which is recommended
+
+Google Cloud recommends replacing built-in (default) service accounts with your own user-managed service accounts primarily for **security** and **access control**. Here are the main reasons:
+
+* **Principle of Least Privilege:** By default, many built-in service accounts (like the Compute Engine default service account used by Compute Engine and Cloud Run) are granted the overly broad **Editor** role on your entire project. With a user-managed service account, you can grant *only* the exact permissions that specific service needs (e.g., only `Pub/Sub Publisher` on a single topic).
+* **Smaller Blast Radius (Isolation):** If you run multiple services (e.g., three different Cloud Run services and a VM) using the same default service account, they all share the exact same permissions. If one service is compromised, the attacker gets access to everything the other services can do. Giving each workload its own user-managed service account isolates them from each other.
+* **Safer Permission Changes:** Modifying or revoking permissions on a default service account can accidentally break other services in your project that happen to rely on it. With a dedicated user-managed account, you can safely update or delete permissions without unexpected side effects.
+* **Better Auditing & Logging:** When you look at Cloud Audit Logs to see what accessed a resource or made an API call, dedicated service accounts make it immediately obvious *which* specific application or service performed the action, rather than everything showing up under the same generic default account.
+
+### **6.6 Service accounts in Cloud Run**
+
+- Every Cloud Run service/job is linked to a service account, known as the **service identity**
+- By **default**, **Cloud Run services/jobs** run as the **default Compute Engine service account** with the **Editor role**: `PROJECT_NUMBER-compute@developer.gserviceaccount.com`
+- It's **recommended** to use a **user-managed service account** with the **most minimal set of permissions** required for the service to perform its functions
+- A best practice is to use **a service account for each service identity** and **grant selective permissions** to the account
+
+### **6.7 Service identity on Cloud Run**
+
+- In practice, a **container with your application runs** as part of a **Cloud Run service**
+- If you use a **client library** in your **application code** to **publish a message to a Pub/Sub topic**, the **library automatically requires** appropriate **tokens** to **authenticate** your code's requests using the **service's runtime service account**. When accessing most Google APIs, **OAuth 2.0 access tokens** are used
+- The **access token** is used to **call the pub/Sub API**
+- **IAM verifies** the **access token** and uses the **identity** in the access token to **check** if there is a **policy binding** with the **required roles** to publish a message to the attached Pub/Sub topic
+
+```mermaid
+flowchart LR
+    %% Cloud Run Service
+    subgraph CR["Cloud Run service"]
+        direction TB
+        subgraph Container["Container"]
+            direction TB
+            AppCode["Application<br/>code"] -->|"Call"| ClientLib["Client library"]
+        end
+        SA["Service<br/>account"]
+        ClientLib -->|"Authenticate with"| SA
+    end
+
+    %% IAM
+    subgraph IAMBox["IAM"]
+        direction TB
+        Gate["Barrier / Auth Check"]
+    end
+
+    %% Policy and Attachment
+    Policy["IAM Policy"]
+    Attach(("📎"))
+
+    %% Google Cloud
+    Endpoint["https://pubsub.googleapis.com"]
+    subgraph GCP["Google Cloud"]
+        direction TB
+        API["Pub/Sub<br/>API"]
+        Topic["Pub/Sub Topic"]
+        API --> Topic
+    end
+
+    %% Connections
+    Container -->|"Access token<br/>API call<br/>Publish message"| IAMBox
+    IAMBox -->|"Check IAM<br/>policy"| Policy
+    Policy --> Attach
+    Attach -->|"attached to"| Topic
+    IAMBox --> API
+
+    %% Visual alignment for endpoint label
+    Endpoint ~~~ GCP
+
+    %% Styling to match the image
+    classDef crBox fill:#e8f0fe,stroke:#d2e3fc,color:#202124;
+    classDef containerBox fill:#f1f3f4,stroke:#5f6368,color:#202124;
+    classDef orangeBox fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef saStyle fill:#feefc3,stroke:#f9ab00,color:#202124;
+    classDef iamBox fill:#e8eaed,stroke:#dadce0,color:#202124;
+    classDef gateStyle fill:#9aa0a6,stroke:#5f6368,color:#ffffff;
+    classDef policyStyle fill:#4285f4,stroke:#1a73e8,color:#ffffff;
+    classDef attachStyle fill:#188038,stroke:#188038,color:#ffffff;
+    classDef gcpBox fill:#e8f0fe,stroke:#d2e3fc,color:#202124;
+    classDef apiStyle fill:#1a73e8,stroke:#1557b0,color:#ffffff;
+    classDef textOnly fill:none,stroke:none,color:#202124;
+
+    class CR crBox;
+    class Container containerBox;
+    class AppCode,ClientLib orangeBox;
+    class SA saStyle;
+    class IAMBox iamBox;
+    class Gate gateStyle;
+    class Policy policyStyle;
+    class Attach attachStyle;
+    class GCP gcpBox;
+    class API,Topic apiStyle;
+    class Endpoint textOnly;
+
+    %% Edge styling
+    linkStyle 2 stroke:#5f6368,stroke-width:2px;
+    linkStyle 3 stroke:#d93025,stroke-width:2px;
+    linkStyle 6 stroke:#188038,stroke-width:2px;
+```
+
+### **6.8 Service to service communication**
+
+- If your **application** uses **multiple Cloud Run services**, these services likely need to communicate with each other. This **communication** could be either **synchronous** or **asynchronous**. Many of these services may be private and therefore require credentials for access
+- For **asynchronous communication**, you can use various **GCP services**:
+    - **Cloud Tasks**: Use this when you need to **send a specific HTTP request** or **background job** to a **single target endpoint** with **precise control** over **execution time**, **rate limiting**, and **retries**.
+    - **Pub/Sub**: Use this for h**igh-throughput**, **event-driven messaging** where **one or more publishers** broadcast events to **multiple independent subscribers** in **real time**.
+    - **Cloud Scheduler**: Use this as a **fully managed cron job** to trigger HTTP endpoints, Pub/Sub topics, or App Engine tasks on a **recurring time-based schedule**.
+    - **Eventarc**: Use this to **automatically route events** from over a hundred **Google Cloud services** (like Cloud Storage or Audit Logs) or custom sources directly to your Cloud Run services or workflows.
+- For **synchronous communication**, your **service calls another service's endpoint URL** directly over **HTTP**. It is best practice to **use IAM** and an **individual service identity** for the **calling service**. The service account is granted the **minimum set of permissions** required
+- To set up a service account, you configure the receiving service to accept requests from the calling service by making the **calling service's account** a **principal** on the **receiving service**. Then you **grant** that **service account** the **Cloud Run Invoker** (`roles/run.invoker`) **role**.
+    - In Google Cloud IAM, a **principal** (formerly called a member) is simply an **identity** that you can **grant access to**—such as a Google account, a group, or a service account. In the example, it means **adding the calling service's service account email address to the receiving service's IAM policy** (list of allowed identities)
+    - You can do this in the Google Cloud console, with the gcloud CLI or with Terraform: 
+
+```bash    
+gcloud run services add-iam-policy-binding RECEIVING_SERVICE
+--member='serviceAccount:CALLING_SERVICE_IDENTITY' --role='roles/run.invoker'
+```
+
+- The **request** made by the **calling service** must present **proof** of this **identity** in the form of **Google-signed** [**Open ID Connect**](https://openid.net/developers/how-connect-works/) **token**
+- **Open ID Connect** is an i**dentity protocol based on OAuth 2.0** that enables identity verification of a client based on the authentication performed by an authorisation server. It's also used to obtain basic profile information about the client
+- One way to **acquire** this **ID token** is to use the **Google authentication client libraries** in your calling service's application code
+- In the **receving service**, your application code can use **Google's authentication libraries** to **parse** the **request** and **extract/verify information** from the ID token.
+
+
+### Summary:
+- An IAM policy contains a lit of policy bindings that bind members to a role. To authorise API and service calls, IAM reads the IAM policy that is attached to a resource
+- A service account is a type of member identity that is used by machines, applications or services
+- Every Cloud Run service or job is linked to a service account
+- use a user-managed service account for each Cloud Run service with a minimum set of permissions
+
+---
+
+## **7. Resource Hierarchy**
+
+
+
+### Summary:
+- 
+
+---
+
+
+## **8. Principle of least privilege**
+
+
+### Summary:
+- 
+
+---
+
+## **9. Implementing Least Privilege IAM Policy Binding in Cloud Run [APPRUN]**
+
+
+### Summary:
+- 
+
+---
+
+## **10. Secrets and environmental variables**
+
+
+### Summary:
+- 
+
+---
+
+## **11. Development and testing**
+
+
+### Summary:
+- 
+
+---
+
+## **12. Managing service deployments and revisions**
+
+
+### Summary:
+- 
+
+---
+
+
+## **13. Integrating with GCP services**
+
+
+### Summary:
+- 
+
+---
+
+## **14. Using Pub/Sub with Cloud Run**
+
+
+### Summary:
+- 
+
+---
