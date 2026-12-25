@@ -1455,10 +1455,137 @@ gcloud run services add-iam-policy-binding RECEIVING_SERVICE
 
 ## **7. Resource Hierarchy**
 
+- **GCP resources** are **organized hierarchically**. A **GCP project** is your **primary means** to organize resources, where **every resource** needs to be **in a project**
+- A cloud resource can be, for example, a Cloud Task Queue, a Cloud Run service or a Compute Engine VM
+- The **organization resource** is the **root node** of the **resource hierarchy**. It provides **central visibility and control** over every other resource that belongs to the organization
+- An **additional optional grouping** mechanism under the organization node is the **folder**. Folders can be mapped to departments, teams or business units within an organization
+- The **project** is the **base-level entity** for organizing resources. It's **required** to **create resources**, use **Cloud APIs** and **services**, **manage permissions**, **enable billing**, etc... You can organize projects into folders
+- Each **resource** has exactly **one parent** (except for the top organization node, which has none)
 
+```mermaid
+flowchart TD
+    %% Hierarchy Nodes
+    Org["Organization"]
+    Folder["Folder"]
+    Project["Project"]
+
+    %% Resources
+    Tasks["Cloud Tasks queue"]
+    CR["Cloud Run Service"]
+    GCE["Compute Engine<br/>virtual machine"]
+
+    %% Connections
+    Org --> Folder
+    Folder --> Project
+    Project --> Tasks
+    Project --> CR
+    Project --> GCE
+
+    %% Styling to match the image
+    classDef topStyle fill:#d2e3fc,stroke:#d2e3fc,color:#202124;
+    classDef projectStyle fill:#1a73e8,stroke:#1557b0,color:#ffffff;
+    classDef resourceStyle fill:#f1f3f4,stroke:#dadce0,color:#202124;
+
+    class Org,Folder topStyle;
+    class Project projectStyle;
+    class Tasks,CR,GCE resourceStyle;
+```
+
+### **7.1 Resource permissions**
+
+- **Every resource** in the hierarchy has an **IAM policy**, and you can **grant permissions** on it using **policy bindings**
+- A **policy binding** binds an **identity** to a **role** and **grants permissions** to that identity on that resource
+
+### **7.2 Policy binding inheritance**
+
+- If you add a **policy binding** to a **higher-level resource** in the **hierarchy**, it's **inherited by its lower-level resources**
+- For example, the lower-level resources of a project, such as Pub/Sub topics, inherit policy bindings from their parent resource, the GCP project
+- This is useful when you need to grant permissions to publish messages on all topics in a project (as opposed to a single topic)
+
+```mermaid
+flowchart TD
+    %% Top Row: Project Level
+    subgraph ProjectLevel[" "]
+        direction LR
+        PB_Top["Policy binding"] -->|"Add here"| Policy_Top["IAM Policy"]
+        Policy_Top --- Attach_Top(("📎"))
+        Attach_Top --- Project["Google Cloud<br/>project"]
+    end
+
+    %% Bottom Row: Child Resources
+    subgraph ChildLevel[" "]
+        direction LR
+        PB_Left["Policy binding"]
+        Policy_Left["IAM Policy"]
+        Attach_Left(("📎"))
+        Topic_Left["Pub/Sub topic"]
+
+        Topic_Right["Pub/Sub topic"]
+        Attach_Right(("📎"))
+        Policy_Right["IAM Policy"]
+        PB_Right["Policy binding"]
+
+        Policy_Left --- Attach_Left --- Topic_Left
+        Topic_Right --- Attach_Right --- Policy_Right
+    end
+
+    %% Inheritance & Hierarchy Connections
+    Policy_Top -->|"Policy binding inherited"| PB_Left
+    Policy_Top -->|"Policy binding inherited"| PB_Right
+    PB_Left --> Policy_Left
+    PB_Right --> Policy_Right
+
+    Project -->|"Child resources"| Topic_Left
+    Project -->|"Child resources"| Topic_Right
+
+    %% Styling to match the image
+    classDef invisibleBox fill:none,stroke:none;
+    classDef pbStyle fill:#e37400,stroke:#c26401,color:#ffffff;
+    classDef policyStyle fill:#4285f4,stroke:#1a73e8,color:#ffffff;
+    classDef attachStyle fill:#188038,stroke:#188038,color:#ffffff;
+    classDef projectStyle fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef topicStyle fill:#f1f3f4,stroke:#dadce0,color:#202124;
+
+    class ProjectLevel,ChildLevel invisibleBox;
+    class PB_Top,PB_Left,PB_Right pbStyle;
+    class Policy_Top,Policy_Left,Policy_Right policyStyle;
+    class Attach_Top,Attach_Left,Attach_Right attachStyle;
+    class Project projectStyle;
+    class Topic_Left,Topic_Right topicStyle;
+
+    %% Edge styling (orange for inheritance, gray for resource hierarchy)
+    linkStyle 0,7,8,9,10 stroke:#e37400,stroke-width:2px;
+    linkStyle 11,12 stroke:#9aa0a6,stroke-width:2px;
+```
+
+### **7.3 Effective IAM policy**
+
+- When **IAM evaluates access to a resource**, it evaluates policy bindings from the parent resource (and their parent) as well. The effective **IAM policy** on the resource includes those **bindings** that are **granted to a parent** which you **cannot take away**. 
+
+```mermaid
+flowchart TD
+    subgraph Effective["Effective IAM policy"]
+        direction TB
+        Top["🟧<br/>Policy bindings"]
+        Bottom["🟧 + 🟨 🟨<br/>Policy bindings"]
+        Top -->|"Policy binding<br/>inheritance"| Bottom
+    end
+
+    %% Styling to match the image
+    classDef effectiveBox fill:#feefc3,stroke:#f9ab00,color:#202124;
+    classDef innerBox fill:#ffffff,stroke:#ffffff,color:#202124;
+
+    class Effective effectiveBox;
+    class Top,Bottom innerBox;
+
+    %% Edge styling
+    linkStyle 0 stroke:#e37400,stroke-width:2px;
+```
 
 ### Summary:
-- 
+- **GCP resources** are organised into a **hierarchy**, with the **project** as the **base-level entity** for organisation resources
+- Resources inherit policy bindings from their parent and all their ancestors
+- Permissions granted at a higher level in the hierarchy can't be taken away at a lower level
 
 ---
 
