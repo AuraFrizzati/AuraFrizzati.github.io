@@ -2178,6 +2178,8 @@ flowchart LR
 
 ### **11.2 Cloud Run developer workflow**
 
+- You can write **code** in **any programming language** and deploy it on Cloud Run if you can build a **container image** from it.
+
 ```mermaid
 flowchart LR
     %% Step 1: Write your code
@@ -2225,6 +2227,52 @@ flowchart LR
 ```
 
 *This diagram illustrates the **three-step Cloud Run developer workflow**: **writing source code**, **building and packaging** it into a **container image**, and **deploying it as a web application** to Cloud Run.*
+
+
+
+- **Building container images** is **optional**. If you use **Go, Node.js, Python, Java, .NET Core, or Ruby**, you can use the **source-based deployment option** that **builds the container for you** and deploys it on Cloud Run.
+- If you use the **source-based approach**, you **deploy your source code**, instead of a container image. Using **Buildpacks**, Cloud Run then builds your source, and packages the application along with its dependencies into a container image for you. Buildpacks is discussed in the course on Developing Containerized Applications on Google Cloud.
+- **Buildpacks** (specifically Google Cloud Buildpacks, based on the open-source Cloud Native Buildpacks standard) are the **tool/engine** that automatically **converts** your raw **source code** into a **runnable container image**, **without** requiring you to write a **Dockerfile**.
+
+```mermaid
+flowchart LR
+    %% Step 1: Write your code
+    subgraph Step1["1. Write your code"]
+        direction TB
+        SC["Source code<br/>&lt;/&gt;"]
+    end
+
+    %% Step 2: Deploy to Cloud Run
+    subgraph Step2["2. Deploy to Cloud Run"]
+        direction LR
+        BP["Buildpacks<br/>🤖"]
+        Img["Container image"]
+        WebApp["Web application"]
+
+        BP --> Img
+        Img --> WebApp
+    end
+
+    %% Connection from Step 1 to Step 2
+    SC --> BP
+
+    %% Styling to match the image
+    classDef step1Box fill:none,stroke:none,color:#ffffff,font-weight:bold;
+    classDef step2Box fill:none,stroke:#1a73e8,stroke-width:2px,color:#ffffff,font-weight:bold;
+    classDef scStyle fill:#f1f3f4,stroke:#e37400,stroke-width:2px,color:#e37400;
+    classDef bpStyle fill:#ffffff,stroke:#5f6368,stroke-width:1.5px,color:#202124;
+    classDef grayBox fill:#f1f3f4,stroke:#dadce0,color:#202124;
+    classDef webStyle fill:#f1f3f4,stroke:#9aa0a6,color:#202124;
+
+    class Step1 step1Box;
+    class Step2 step2Box;
+    class SC scStyle;
+    class BP bpStyle;
+    class Img grayBox;
+    class WebApp webStyle;
+```
+### **11.3 Application on Cloud Run must handle web requests**
+
 
 ### Summary:
 - 
