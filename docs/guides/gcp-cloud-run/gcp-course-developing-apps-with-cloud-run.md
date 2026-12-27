@@ -2784,9 +2784,198 @@ percentage of requests received by the service.
 
 ## **13. Integrating with GCP services**
 
+### **13.1 Connect to GCP services**
+
+- You can use Cloud Run to **connect to supported Google Cloud services** from your **application** using the **client libraries** that those services provide. - The client libraries use the **built-in service account** to **transparently authenticate** with Google Cloud services. This service account that has the **Project > Editor role**, which means it’s able to call all Google Cloud APIs and have read and write access on all resources in your Google Cloud project.
+- As mentioned previously, you should use a **per-service identity** to **restrict the APIs and resources** that your Cloud Run service can access. You can do this by **assigning a service account** with a **minimal set of permissions** to your Cloud Run service. 
+- For example, if your Cloud Run service is only reading data from Firestore, you should assign it a service account that only has the Firestore User IAM role.
+- For a full list of Google Cloud services with which you can integrate your Cloud Run service, refer to the [documentation](https://docs.cloud.google.com/run/docs/integrate/using-gcp-services?hl=en#recommended-services).
+
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'lineColor': '#fbbc04',
+    'textColor': '#202124',
+    'edgeLabelBackground': '#f8f9fa'
+  }
+}}%%
+flowchart LR
+    subgraph CR["Cloud Run"]
+        subgraph Service["Service"]
+            subgraph Container["Container"]
+                direction TB
+                CL["Client library"]
+                AC["Application code"]
+            end
+        end
+    end
+
+    subgraph GCP["Google Cloud"]
+        direction TB
+        PS["Pub/Sub"]
+        FS["Firestore"]
+        MS["Memorystore"]
+        PS ~~~ FS ~~~ MS
+    end
+
+    CL -- "<b>API call</b><br/>🔑 Access/ID token" --> GCP
+
+    %% Styling: High-contrast light/colored backgrounds for dark mode compatibility
+    style CR fill:#f1f3f4,stroke:#dadce0,color:#202124
+    style Service fill:#dadce0,stroke:#bdc1c6,color:#202124
+    style Container fill:#e37400,stroke:none,color:#ffffff
+    style CL fill:#137333,stroke:none,color:#ffffff
+    style AC fill:#137333,stroke:none,color:#ffffff
+
+    style GCP fill:#e8f0fe,stroke:#aecbfa,color:#202124
+    style PS fill:#d2e3fc,stroke:#4285f4,stroke-width:1px,color:#174ea6
+    style FS fill:#d2e3fc,stroke:#4285f4,stroke-width:1px,color:#174ea6
+    style MS fill:#d2e3fc,stroke:#4285f4,stroke-width:1px,color:#174ea6
+
+    linkStyle 0,1 stroke:none
+    linkStyle 2 stroke:#fbbc04,stroke-width:2px
+```
+
+### **13.2 Connect Cloud Run to Memorystore**
+
+- Let’s review how you can **connect** to a **Memorystore for Redis instance** from your Cloud Run service.
+- **Memorystore** is a Google Cloud service that provides a **highly available, scalable**, and **secure in-memory cache solution** for **Redis** and **Memcached**.
+- To connect to a Memorystore for Redis instance from your Cloud Run service, you
+use **Serverless VPC Access**.
+- To connect to your Redis instance, your Cloud Run service needs access to the Redis instance's authorized VPC network. To enable this access, you need a **Serverless VPC Access connector**.
+- Once you’ve determined your Redis instance’s authorized VPC network, create a
+Serverless VPC Access connector in the same region as your Cloud Run service.
+- Then, attach the connector to the Redis instance’s authorized VPC network.
+- Read the documentation to learn about [creating a Serverless VPC Access connector](https://docs.cloud.google.com/vpc/docs/configure-serverless-vpc-access?hl=en#creating_a_connector).
+- Deploy the service to Cloud Run specifying the name of the connector, and
+environment variables for the Redis instance’s host IP address and port.
+- Your application code can then use these environment variables to instantiate a client that connects to the Redis instance.
+
+```bash
+gcloud run deploy \
+--image my-container-image \
+--platform managed \
+--region us-central1 \
+--vpc-connector my-connector \
+--set-env-vars \
+REDISHOST=[REDIS_IP],REDISPORT=[REDIS_PO
+RT]
+```
+
+### **13.3 Cloud Run integrations**
+
+- The integrations feature provides a simple Google Cloud console UI and gcloud CLI command that create and configure the resources and services needed for the
+specific integration, eliminating the complicated steps that would otherwise be
+required.
+- Integrations currently let you:
+    - Map custom domains to Cloud Run services.
+    - Connect a Cloud Run service to a Memorystore for Redis instance.
+- There are more integrations that will be supported in the future.
+- For more information, refer to the documentation on [connecting to a Memorystore
+instance from Cloud Run using integration](https://docs.cloud.google.com/memorystore/docs/redis/connect-redis-instance-cloud-run?hl=en#egress)
+
+
+### **13.4 Trigger from Pub/Sub**
+
+- We discussed how you can **publish** a **message to a Pub/Sub topic** from a Cloud Run service in the previous module.
+- Let’s talk about how you can **trigger a Cloud Run service** by a **message** from a **topic** in **Pub/Sub**.
+- You can use **Pub/Sub** to **push messages** to the **endpoint** of your **Cloud Run service**, where the **messages** are subsequently **delivered** to **containers** as **HTTP requests**. 
+- The endpoint can be protected using IAM and doesn't need to be public.
+- Your **Cloud Run service** must **acknowledge** the **Pub/Sub message** by returning a response within 600 seconds (maximum acknowledgement deadline), otherwise Pub/Sub will redeliver the message, causing a your Cloud Run service to be triggered again.
+
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'lineColor': '#e8eaed',
+    'textColor': '#202124',
+    'edgeLabelBackground': '#f8f9fa'
+  }
+}}%%
+flowchart LR
+    Client["Client<br/>application"]
+
+    subgraph PubSub["Pub/Sub"]
+        direction TB
+        Topic["Pub/Sub Topic"]
+        Sub["Push<br/>subscription"]
+        Topic -.-> Sub
+    end
+
+    subgraph CR["Cloud Run"]
+        subgraph Rev["Service Revision"]
+            Container["Container"]
+        end
+    end
+
+    Endpoint["<b>HTTPS endpoint:</b><br/>https://*.run.app<br/>https://your.domain"]
+
+    Client -- "Publish message" --> Topic
+    Sub --> Container
+    Endpoint -.-> Container
+
+    %% Styling: High-contrast light/colored backgrounds for dark mode compatibility
+    style Client fill:#137333,stroke:none,color:#ffffff
+    style PubSub fill:#e8f0fe,stroke:#aecbfa,color:#202124
+    style Topic fill:#1a73e8,stroke:none,color:#ffffff
+    style Sub fill:#1a73e8,stroke:none,color:#ffffff
+    style CR fill:#f1f3f4,stroke:#dadce0,color:#202124
+    style Rev fill:#dadce0,stroke:#bdc1c6,color:#202124
+    style Container fill:#fbbc04,stroke:#e37400,color:#202124
+    style Endpoint fill:#fef7e0,stroke:#e37400,stroke-width:1px,color:#202124
+
+    linkStyle 0 stroke:#9aa0a6,stroke-width:1.5px,stroke-dasharray: 4 4
+    linkStyle 1,2 stroke:#e8eaed,stroke-width:2px
+    linkStyle 3 stroke:#e37400,stroke-width:2px,stroke-dasharray: 5 5
+```
+
+To integrate your service with Pub/Sub:
+
+- Create a **Pub/Sub topic**.
+- Add **code** in your **Cloud Run service** to **respond** to the **Pub/Sub messages** sent to the topic that you created.
+    - Your service must **extract the message** from the **request** and **return** an **expected HTTP status response code**.
+    - **Success codes**, such as **HTTP 200** or **204**, **acknowledge** complete processing of the Pub/Sub message.
+    - **Error codes**, such as **HTTP 400** or **500**, indicate that the message will be **retried**.
+- Create a **service account** with the **required permission** (role: **Cloud Run Invoker**) to invoke your Cloud Run service.
+- Create a **Pub/Sub push subscription** for the topic that you created, and
+**associate** it with the **service account**. Provide your **service’s URL** as the **endpoint URL**. This subscription will send any message that is published to the topic to your service.
+
+### **13.5 Connect Cloud Run to Cloud SQL**
+
+```bash
+gcloud run services update my-service
+–-add-cloudsql-instances=my-sql-instance-connection
+```
+
+- **Cloud SQL** is a **fully-managed database service** for MySQL, PostgreSQL, and SQL Server that lets you set up, manage, and administer relational databases in Google Cloud.
+- By default, Cloud SQL assigns a public IP address when you create a new instance.
+- To connect to the instance from your Cloud Run service:
+    - The service account used by the service must have the appropriate Cloud SQL roles and permissions. (one of Cloud SQL Client, Cloud SQL Admin)
+    - Deploy or update your Cloud Run service with the instance connection name of your Cloud SQL instance. You can do this in the Google Cloud console, with the gcloud CLI, or with Terraform.
+- You also have the option to assign a private IP address to your Cloud SQL instance. With a private IP address, you can route all egress traffic from your Cloud Run service to the Cloud SQL instance using a Serverless VPC Access connector. To do this, you configure your Cloud Run service to use the connector when you deploy or update the service
+
+- As mentioned previously, when connecting to a Cloud SQL instance with a private IP address, your application will connect directly through Serverless VPC Access.
+- For the public IP path, Cloud Run provides encryption and connects using the Cloud SQL Auth proxy using network sockets or a Cloud SQL connector.
+- Cloud SQL connectors are language specific libraries that provide encryption and IAM-based authorization when connecting to a Cloud SQL instance.
+- Your **application code** will need **access** to the **Cloud SQL instance connection name**, **database name**, and **credentials**. It’s recommended to use **Secret Manager** to store the sensitive database credentials, and pass this information to your application as environment variables or mounted as a volume in Cloud Run.
+- You should also use a client library that supports connection pools that automatically reconnect broken client connections to the Cloud SQL database.
+By using a connection pool, you can also limit the maximum number of connections
+used by the service. Cloud Run services are limited to 100 connections per service to a Cloud SQL database. There are also quotas and limits imposed by Cloud SQL. 
+- For more information, refer to the [documentation](https://docs.cloud.google.com/sql/docs/quotas?hl=en).
 
 ### Summary:
-- 
+- Use Cloud Run to connect to supported Google Cloud services from your
+application using the client libraries that those services provide.
+- Use a per-service identity (service account) to restrict the APIs and resources
+that your Cloud Run service can access.
+- Connect to a Memorystore for Redis instance from your Cloud Run service
+with Serverless VPC Access.
+- Use Pub/Sub to push messages to the endpoint of your Cloud Run service,
+where the messages are then delivered to containers as HTTP requests.
+- Use Secret Manager to store sensitive database credentials, and pass this
+information to your service as environment variables or mounted as a volume
+in Cloud Run.
 
 ---
 
