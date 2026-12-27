@@ -2117,6 +2117,7 @@ In this section, we discuss how you can **develop** and **test your applications
 ### **11.1 Is your application a good fit for Cloud Run?**
 
 In order to be a **good fit for Cloud Run**, your **application** needs to meet all of the following **criteria**. Your application:
+
 - **Serves requests**, **streams**, or **events** delivered over **HTTP**, **HTTP/2**, **WebSockets**, or **gRPC**, or **executes to completion**.
 - Does **not** require a local persistent file system, but either a **local ephemeral file system** or a **network file system**.
 - Is built to **handle multiple instances** of the **app running simultaneously**.
@@ -2273,17 +2274,510 @@ flowchart LR
 ```
 ### **11.3 Application on Cloud Run must handle web requests**
 
+- Cloud Run supports **secure HTTPS requests** to your application
+- On Cloud Run, your application can either run **continuously** as a service or as a job. Cloud Run **services** respond to **web requests** or **events**, while **jobs** perform work and **quit** when that work is completed.
+- Cloud Run:
+    - Provisions a valid **TLS certificate** and other configuration to support HTTPS requests
+    - **Handles incoming requests**, **decrypts** and **forwards them** to your application
+
+- Cloud Run expects your **container** to **listen on port 8080** to **handle web requests**. The port number is a **configurable default**, so if it is unavailable for your application, you can change the application's configuration to use a different port
+- You don't need to provide an HTTPS server, Google's infrastructure handles that for you, providing the HTTP server and a reverse proxy that manage certificate renewals, handles the TLS handshake using a valid certificate it automatically provisioned, decrypts the request, and forwards the plain HTTP request to your container (on port 8080 by default). 
+
+- **TLS** (**Transport Layer Security**) is a **cryptographic protocol** that **encrypts data sent over a network** and **verifies** the **identity** of the **server** you're **connecting** to. It's the modern successor to SSL (Secure Sockets Layer) and is what puts the "S" in HTTPS. It does three main things for a web connection:
+    - **Encryption**: Scrambles traffic between the client (like a browser) and the server so anyone intercepting it on the network can't read it.
+    - **Authentication**: Uses a **TLS certificate** (issued by a trusted Certificate Authority) to prove the server really is who it claims to be (e.g., your.domain or ***.run.app).
+    - **Integrity**: Ensures the data hasn't been tampered with or corrupted in transit.
+
+```mermaid
+flowchart LR
+    Client((Client))
+    URL["https://***.run.app<br/>https://your.domain"]
+
+    subgraph CloudRun["Cloud Run service"]
+        Endpoint(( ))
+        Container[Container]
+    end
+
+    Client -- "HTTPS<br/>Web requests and events" --> Endpoint
+    URL -.-> Endpoint
+    Endpoint --> Container
+
+    classDef clientStyle fill:#188038,stroke:#188038,color:#fff
+    classDef containerStyle fill:#1a73e8,stroke:#1a73e8,color:#fff
+    classDef serviceStyle fill:#f1f3f4,stroke:#dadce0,color:#202124
+    classDef endpointStyle fill:#80868b,stroke:#80868b,width:10px,height:10px
+    classDef urlStyle fill:none,stroke:none,color:#fff,text-align:left
+
+    class Client clientStyle
+    class Container containerStyle
+    class CloudRun serviceStyle
+    class Endpoint endpointStyle
+    class URL urlStyle
+    linkStyle 1 stroke:#f29900,stroke-width:2px,stroke-dasharray:5 5
+```
+
+*Cloud Run handles **TLS termination** at **its managed endpoint** (`*.run.app `or a custom domain), **decrypting incoming HTTPS requests** and **events** before forwarding them to your container (port 8080 by default).*
+
+### **11.4 Container runtime contract**
+
+[Container runtime contract](https://docs.cloud.google.com/run/docs/container-contract?hl=en)
+
+Key **requirements** for **running containers** in Cloud Run:
+
+- Your **application** can be written in **any programming language** and must be **containerized** using **any base image**. **Executables** in the **container image** must be **compiled** for **Linux 64-bit**.
+    - Cloud Run accepts container images in the Docker Image Manifest V2, Schema 1, Schema 2, and OCI image formats.
+- When running as a **Cloud Run service**, your container must **listen** for **requests** on the **correct port**. Your container instance must **send a response within** the time specified in the **request timeout setting** (max. 1 hour) after it receives a request, including the container instance startup time. Otherwise, the request is ended and a 504 error is returned.
+- For **Cloud Run jobs**, the **container** must exit with **exit code 0** when the job has **successfully completed**, and exit with a **non-zero exit code** when the **job has failed**.
+    - Because jobs should not serve requests, the container should not listen on a port or start a web server.
+- The container should **not implement any transport layer security** directly because **TLS is terminated by Cloud Run** for **HTTPS** and **gRPC**. Requests are then proxied as HTTP/1 or gRPC to the container. For HTTP/2, your container must handle requests in HTTP/2 cleartext format.
+
+### **11.5 Cloud Run execution environments**
+
+Cloud Run has **two execution environments** that run your services and jobs: First generation, and second generation.
+
+| **First generation** | **Second generation** |
+| :--- | :--- |
+| Used for **services** by **default**, and can be changed. | Used for **jobs** by default, and cannot be changed. |
+| Use with **services** that must **scale out quickly**. | Use when a **network file system** is required. |
+| Use with **services** that need **short cold start times**. | Use with **services** with **steady traffic**, and tolerant with slower cold starts. |
+| Use with **services** with **infrequent traffic**. | Use when **CPU-intensive workloads** are required. |
+| Use with **services** that **consume less than 512MiB of memory**. | Use when unimplemented system calls cause issues in first generation environments. |
+
+- **Cloud Run services** by default operate within the **first generation execution environment**, which features **shorter cold start times** and **emulation of most**, but not all **operating system calls**. The **second generation execution environment** provides **full Linux compatibility** rather than system call emulation. 
+- You can **change the execution environment** for **services** only. Cloud Run **jobs** automatically use the **second generation execution environment**, which cannot be changed for jobs. You can choose between the two environments based on the needs of your Cloud Run service.
+
+- The **second generation** execution environment provides:
+    - **Faster CPU** performance
+    - **Faster network** performance, especially in the presence of packet loss
+    - **Full Linux compatibility**, including support for all system calls, namespaces, and cgroups
+    - **Network file system** support
+
+- A **network file system** (often shortened to **NFS**) is a system that lets a computer access and modify **files stored on a remote server over a network**, making those files look and behave just like they are saved on a local hard drive.
+    - **Containers** like those in Cloud Run are **ephemeral**: when a container scales down or restarts, anything saved to its local disk disappears. Also, if you have 10 **instances** of a **service running at once**, each instance has its own **isolated local disk** and can't see what the others wrote.
+    - A **network file system** (like [**Google Cloud Filestore**](https://docs.cloud.google.com/run/docs/configuring/services/nfs-volume-mounts), which uses the NFS protocol) solves this by providing a **single shared drive** that all your Cloud Run instances can connect to at the same time.
+    - The **Cloud Run second generation execution environment** is required for this because it provides the **full Linux kernel capabilities** needed to **mount a network file system**, something the more lightweight first generation doesn't support.
+
+### **11.6 File system and data storage access**
+
+- On Cloud Run, your **container** has **access** to a **writable in-memory filesystem**. Writing to a file from your container uses your container instance’s allocated memory.
+- Data written to the file system does **not persist** when the container instance is stopped. You can use the **in-memory file system** as a **cache**, to **store disposable per-request data**, or **configuration**.
+- If you need to **persist data** beyond a container instance lifetime, and you want to use standard file system semantics, you can use [**Filestore**](https://docs.cloud.google.com/run/docs/configuring/services/nfs-volume-mounts?hl=en) or other **self-managed network file systems** with Cloud Run. 
+- To use network file systems with Cloud Run, you must specify the *[*second generation execution environment**](https://docs.cloud.google.com/run/docs/configuring/execution-environments?hl=en) when you deploy your service to Cloud Run.
+- For more details on setting up a network file system for Cloud Run, refer to the [documentation](https://docs.cloud.google.com/run/docs/configuring/jobs/nfs-volume-mounts?hl=en).
+- To **access Cloud Storage** as a **mounted network file system** onto a Cloud Run service, you can use **[Cloud Storage FUSE]**(https://docs.cloud.google.com/run/docs/configuring/services/cloud-storage-volume-mounts?hl=en).
+- If you don't need a standard file system, the simplest option is to use [**cloud data storage client libraries**](https://docs.cloud.google.com/run/docs/integrate/using-gcp-services?hl=en#data). With these libraries, you can connect your Cloud Run service to **Firestore**, **Cloud SQL**, **Spanner**, **Cloud Storage**, **Memorystore**, and **BigQuery storage** services on Google Cloud.
+
+```mermaid
+flowchart LR
+    subgraph Container["Container"]
+        direction TB
+        CL["Client library"]
+        AC["Application code"]
+        IMFS["In-memory file system"]
+        
+        AC -- "ephemeral" --> IMFS
+    end
+
+    subgraph CloudStorage["Cloud data storage"]
+        direction TB
+        GCS["Cloud Storage"]
+        MS["Memorystore"]
+        SQL["Cloud SQL"]
+        FS["Filestore"]
+        FST["Firestore"]
+        BQ["BigQuery"]
+        SP["Spanner"]
+    end
+
+    Container -- "persistent" --> CloudStorage
+
+    %% Styling to match the image
+    style Container fill:#f1f3f4,stroke:#5f6368,stroke-width:1px
+    style CloudStorage fill:#e8f0fe,stroke:#000000,stroke-width:1.5px
+    style CL fill:#e37400,stroke:none,color:#ffffff
+    style AC fill:#e37400,stroke:none,color:#ffffff
+    style IMFS fill:#aecbfa,stroke:#1967d2,stroke-width:1px,color:#000000
+    
+    classDef gcpService fill:#d2e3fc,stroke:#4285f4,stroke-width:1px,color:#174ea6
+    class GCS,MS,SQL,FS,FST,BQ,SP gcpService
+```
+
+### **11.7 Cloud Code**
+
+- **Cloud Code** is a **set of plugins** for popular **IDEs** that make it **easier** to **create**, **deploy**, and **integrate** your **applications** with Google Cloud.
+    - Plugins for VSCode, IntelliJ and Cloud Shell
+- Cloud Code provides **IDE support** for the **full development cycle** of **Kubernetes** and **Cloud Run applications**, from creating and customizing a new application from sample templates to running your finished application. 
+- Cloud Code provides **samples**, **configuration snippets**, and a **tailored debugging experience** — making developing with Kubernetes and Cloud Run a whole lot easier.
+- While Cloud Code works with any cloud platform, it provides a streamlined experience for easy creation of clusters hosted on Google Cloud and better integration with Google Cloud tools like Cloud Source Repositories, Cloud Storage, and Cloud Client Libraries
+- It supports **log streaming** and **viewing**
+
+- [Install the Cloud Code for VS Code extension](https://docs.cloud.google.com/code/docs/vscode/install?hl=en)
+- [Extending Cloud Code with custom templates](https://cloud.google.com/blog/products/serverless/extending-cloud-code-with-custom-templates)
+
+### **11.8 Local testing**
+
+During **development**, you can **run** and **test** your **container locally**, prior to deploying it to Cloud Run. To run and test locally, you can use Cloud Code or Docker that you can install on your machine.
+
+- The **Cloud Code plugin** for supported IDEs lets you **locally
+run** and **debug** your **container image** in a **Cloud Run emulator** within your **IDE**. The emulator lets you **configure** an **environment** that is **representative** of your **service** running on Cloud Run.
+    - You can **configure properties** like CPU and memory allocation, specify **environment variables**, and set Cloud SQL database **connections** in Cloud Code.
+
+- **gcloud CLI** contains a **local development environment** for **emulating Cloud Run** that can **build a container** from **source**, **run** the container on your **local machine**, and automatically rebuild the container upon source code changes. 
+    - If a `Dockerfile` is present in the local directory, it’s used to build the container. 
+    - If **no** `Dockerfile` is present, the container is built with **Google Cloud's buildpacks**. 
+    - To test your service locally, visit http://localhost:8080/ in your browser.
+
+- To test your container image locally using **Docker**, use the `docker run command`, providing the container image URL, and the port that your application will listen on for HTTP(S) requests. To test your service locally, visit http://localhost:port/ in your browser.
 
 ### Summary:
-- 
+- Use Cloud Run to run containerized applications that are written in any
+programming language.
+- With the source-based approach, build your source code with Buildpacks and deploy to Cloud Run.
+- As a service running on Cloud Run, your container must listen for requests on
+the configured port, and return a response within a specified time.
+- Use Cloud Code with popular IDEs to easily create, deploy, and integrate your
+applications with Google Cloud.
+- Test your application locally with Cloud Code, the gcloud CLI, or with Docker
+before deploying to Cloud Run.
 
 ---
 
 ## **12. Managing service deployments and revisions**
 
+### **12.1 Building containers**
+
+| **Docker** | **Cloud Build** | **Cloud Run** |
+| :--- | :--- | :--- |
+| Build a **container image** **locally** with a `Dockerfile`. | Build a **container image** on **Google Cloud**. | Uses **buildpacks** or a `Dockerfile` to build a **container from source code**. |
+| **Push** the container image to a **repository**. | Use a `Dockerfile` or Google Cloud's **buildpacks**. | Deploys a **container** to **Cloud Run**. |
+
+- Before we discuss Cloud Run deployment, let’s talk about how you can build your
+containerized application.
+- We discussed how you can build containers with Docker and other CI/CD tools such as Cloud Build in the course on Deploying Containerized Applications on Google Cloud.
+- To build your application into a container image with Docker or with Cloud Build, you can use a `Dockerfile`. To build a container locally, you can install Docker and use the `docker build` command to **build** your **container image**. To **push** the **local container image** to an **image repository**, use the `docker push` command.
+- To build your container image from **source code** *without* creating a `Dockerfile`, you can use **Buildpacks**. Google provides a set of[CNCF-compatible Buildpacks](https://docs.cloud.google.com/docs/buildpacks/overview?hl=en) that build source code into container images designed to run on Google Cloud container platforms, including Cloud Run. To **build a container image** with Google Cloud’s buildpacks using **Cloud Build**, run the `gcloud builds submit` command with the `pack` flag.
+- **Buildpacks** are built into Cloud Run to enable a **source-based deployment workflow**. The `gcloud run deploy` command with the `source` flag **builds your application source code** with a `Dockerfile` (if one is present), or with **Google Cloud’s buildpacks**. The **resulting container image** is also **uploaded** to an **image repository** and deployed to Cloud Run.
+- You can also **build** your **container image locally** with **Google Cloud’s buildpacks** using the `pack` command
+
+### **12.2 Deploying containers to Cloud Run**
+
+- Before a container is deployed to Cloud Run, the **container image** must be **stored** in a **repository** that **Cloud Run can access**.
+- You can use container images that are stored in **Artifact Registry** or **Docker Hub**. You can also use container images from other public or private registries (like JFrog Artifactory, Nexus, or GitHub Container Registry), by setting up an Artifact Registry remote repository. Google recommends the use of Artifact Registry.
+- You can use **container images** that are **stored** in the **same project** as the one you are creating the job or service in, or f**rom other Google Cloud projects**, if the correct IAM permissions are set. To view more details on how to set these permissions, view the [documentation](https://docs.cloud.google.com/run/docs/deploying?hl=en#other-projects).
+- If you usually host your container images somewhere else such as an **unsupported public or private container registry**, remember that with Cloud Run you’ll need to push them to Artifact Registry first. You can achieve this with the `docker push` command.
+
+```mermaid
+flowchart LR
+    Dev(("Developer")) -- "Push image" --> AR["Artifact Registry"]
+    
+    subgraph CloudRunBox[" "]
+        CR["Cloud Run"]
+    end
+    
+    AR -- "Pull image" --> CloudRunBox
+
+    %% Styling to match the image
+    style Dev fill:#34a853,stroke:none,color:#ffffff
+    style AR fill:#dadce0,stroke:none,color:#202124
+    style CloudRunBox fill:#dadce0,stroke:none
+    style CR fill:#ffffff,stroke:none,color:#202124
+    linkStyle default stroke:#1a73e8,stroke-width:1.5px
+```
+
+### **12.3 Deploying containers to Cloud Run: Artifact Registry**
+
+- **Artifact Registry** is a **universal package manager service** in Google Cloud that is used to **store** and **manage software artifacts** in **private repositories**, including c**ontainer images**, and **software packages**.
+- It’s the recommended container registry for Google Cloud.
+- Artifact Registry **integrates with Cloud Build** to store the packages and container images from your builds.
+- To host your container images, you create a “Docker repository” that Cloud Run can pull container images from. 
+
+### **12.4 Pushing container images to Artifact Registry**
+
+- When you’re ready to deploy your container image to Cloud Run, you begin by
+**“pushing”** (that’s a term used for uploading) the **image** to a **Docker repository** in **Artifact Registry**.
+- Your **container image** will have a **unique URL** in the repository, for example, us-central1-docker.pkg.dev/${PROJECT_ID}/my-repo/my-image, which you can use when you deploy the image to Cloud Run. 
+
+```mermaid
+flowchart LR
+    Dev(("Developer"))
+
+    subgraph ImageBox["Container image"]
+        App(["Application"])
+    end
+
+    subgraph AR["Artifact Registry"]
+        subgraph Repo["Docker repository"]
+            direction LR
+            Slot1[" "]
+            Slot2[" "]
+            Slot3[" "]
+        end
+    end
+
+    Note["Every container has a unique <b>image URL</b>."]
+
+    Dev -- "Push image" --> ImageBox
+    ImageBox --> Repo
+    Note -.-> Slot1
+
+    %% Styling to match the image
+    style Dev fill:#34a853,stroke:none,color:#ffffff
+    style ImageBox fill:#e37400,stroke:none,color:#ffffff
+    style App fill:#1a73e8,stroke:none,color:#ffffff
+    style AR fill:#f1f3f4,stroke:none,color:#202124
+    style Repo fill:#dadce0,stroke:none,color:#202124
+    style Slot1 fill:#dadce0,stroke:#5f6368,stroke-width:1.5px
+    style Slot2 fill:#e37400,stroke:none
+    style Slot3 fill:#e37400,stroke:none
+    style Note fill:transparent,stroke:none,color:#ffffff
+
+    linkStyle 0,1 stroke:#1a73e8,stroke-width:1.5px
+    linkStyle 2 stroke:#e37400,stroke-width:1.5px,stroke-dasharray: 5 5
+```
+
+### **12.5 Pulling container images from Artifact Registry**
+
+- After your container image has been pushed into the Docker repository, you can
+deploy it to a service on Cloud Run.
+- This means you **hand the container image URL** to **Cloud Run**, which then **pulls** the i**mage from Artifact Registry**.
+- To ensure that containers on Cloud Run start reliably and quickly, **Cloud Run copies and stores the container image locally**. The internal container storage is fast, which ensures that your image size does not impact your container startup time. Large images load as quickly as small ones.
+- Because Cloud Run copies the image, it won’t be an issue if you accidentally delete a deployed container image from Artifact Registry. The copy ensures that your Cloud Run service will continue to work
+
+```mermaid
+flowchart LR
+    subgraph CR["Cloud Run"]
+        subgraph Service["Service"]
+            CI(["Container image"])
+        end
+    end
+
+    subgraph AR["Artifact Registry"]
+        subgraph Repo["Docker repository"]
+            direction LR
+            Slot1[" "]
+            Slot2[" "]
+            Slot3[" "]
+        end
+    end
+
+    Slot3 -- "Cloud Run pulls and copies the container image." --> Service
+
+    %% Styling to match the image
+    style CR fill:#f1f3f4,stroke:none,color:#202124
+    style Service fill:#dadce0,stroke:none,color:#202124
+    style CI fill:#e37400,stroke:none,color:#ffffff
+    style AR fill:#f1f3f4,stroke:none,color:#202124
+    style Repo fill:#dadce0,stroke:none,color:#202124
+    style Slot1 fill:#4285f4,stroke:none
+    style Slot2 fill:#4285f4,stroke:none
+    style Slot3 fill:#e37400,stroke:none
+
+    linkStyle 0 stroke:#1a73e8,stroke-width:1.5px
+```
+
+### **12.6 Create or update a Cloud Run service**
+
+- To deploy a container image to Cloud Run, use the Google Cloud console or gcloud CLI to create or update an existing service, and provide the container image URL.
+- When you **deploy a container image** for the **first time**, Cloud Run creates a **service** and its **first revision**. 
+- There is only **one container image per service**.
+- To be able to deploy, you must have one of Owner, Editor, or both the **Cloud Run Admin** and **Service Account** user roles. You can also have a custom role that includes the necessary permissions.
+
+```mermaid
+flowchart LR
+    Dev(("Developer<br/><sub>gcloud run deploy --image=...</sub>"))
+    SC["Service<br/>configuration"]
+
+    subgraph CR["Cloud Run"]
+        subgraph Service["Service"]
+            Rev(["Revision"])
+        end
+    end
+
+    subgraph AR["Artifact Registry"]
+        subgraph Repo["Docker repository"]
+            direction LR
+            Img1[" "]
+            Img2[" "]
+            Img3[" "]
+        end
+    end
+
+    Dev -- "Create/Update service" --> SC
+    SC --> Rev
+    SC -- "References image URL" --> Img1
+
+    %% Styling to match the image
+    style Dev fill:#34a853,stroke:none,color:#ffffff
+    style SC fill:#1a73e8,stroke:none,color:#ffffff
+    style CR fill:#f1f3f4,stroke:none,color:#202124
+    style Service fill:#dadce0,stroke:none,color:#202124
+    style Rev fill:#ffffff,stroke:none,color:#202124
+    style AR fill:#f1f3f4,stroke:none,color:#202124
+    style Repo fill:#dadce0,stroke:none,color:#202124
+    style Img1 fill:#e37400,stroke:none
+    style Img2 fill:#e37400,stroke:none
+    style Img3 fill:#e37400,stroke:none
+
+    linkStyle 0,1 stroke:#1a73e8,stroke-width:1.5px
+    linkStyle 2 stroke:#e37400,stroke-width:1.5px
+```
+
+### **12.7 Deploying a new service revision**
+
+Each **revision** of a Cloud Run service is **immutable**. To update your application on Cloud Run, you generally follow these steps:
+
+1. Modify your application source code.
+2. Build and package your application into a container image.
+3. Push the container image to Artifact Registry.
+4. Redeploy the container image to the Cloud Run service.
+
+- When you **re-deploy your container image** to an **existing service**, a **new revision** is **automatically created.**
+- You can deploy a new revision using the Google Cloud console, the gcloud CLI, a
+YAML configuration file, or with Terraform.
+
+### **12.8 Service configuration**
+
+- **Changing** any **configuration settings** of your Cloud Run service results in the creation of a **new revision**, even if there is no change to the container image itself:
+    - Container image URL
+    - Container entrypoint and arguments
+    - Secrets and environment variables
+    - Request timeout
+    - Concurrency
+    - CPU/timeout limits
+    - Scaling boundaries
+    - GCP configuration (service accounts, connectors)
+- Subsequent service revisions will also automatically get these configuration settings unless you make explicit updates to change them.
+
+### **12.9 Updating a service**
+
+- The **service resource** includes **configuration** that describes **how Cloud Run runs your application**.
+- After you make **changes** to your **application** or its **service configuration**, and **deploy** it, Cloud Run creates a **new revision** of your service.
+- You can **control** sending all **traffic** to the new revision immediately when the new revision is healthy.
+- You can also perform a **gradual rollout** by controlling the percentage of requests sent to the new revision.
+
+```mermaid
+flowchart LR
+    You(("You"))
+    SR["Service<br/>resource"]
+    CR(("Cloud Run"))
+    Webapp["Your webapp"]
+    Config["<b>Configuration:</b><br/>Container image URL,<br/>environment variables,<br/>CPU/memory size,<br/>scaling boundaries"]
+
+    You -- "Deploy or<br/>change<br/>configuration" --> SR
+    Config --> SR
+    SR -- "Watch<br/>changes" --> CR
+    CR -- "Deploy<br/>new revision" --> Webapp
+    SR -- "The service configuration<br/>describes how <b>Cloud Run</b><br/>runs your application." --> Webapp
+
+    %% Styling to match the image
+    style You fill:#34a853,stroke:none,color:#ffffff
+    style SR fill:#d2e3fc,stroke:#1a73e8,stroke-width:1px,color:#202124
+    style CR fill:#f1f3f4,stroke:#dadce0,stroke-width:1px,color:#202124
+    style Webapp fill:#ffffff,stroke:#9aa0a6,stroke-width:1.5px,color:#202124
+    style Config fill:transparent,stroke:none,color:#ffffff
+
+    linkStyle 0,1,2,3 stroke:#80868b,stroke-width:1.5px
+    linkStyle 4 stroke:#e37400,stroke-width:1.5px
+```
+
+### **12.10 A service revision is immutable**
+
+- Cloud Run deploys your application after every change that you make to the service resource.
+- At the same time, it also makes an **immutable copy** of the **service resource**, called a **revision**. “Immutable” means that you can’t make changes to a revision.
+- You can only **add new revisions** to make **further updates**.
+- A revision is an **immutable copy** of your **container image** and **service configuration**.
+
+```mermaid
+flowchart LR
+    SR["Service<br/>resource"]
+    CR(("Cloud Run"))
+    Rev["Revision"]
+    Older["Older<br/>revisions"]
+
+    subgraph RevDetails["Revision"]
+        direction TB
+        CI["Container<br/>image"]
+        Plus(("+"))
+        SC["Service<br/>Configuration"]
+        CI --- Plus --- SC
+    end
+
+    SR -- "Watch<br/>changes" --> CR
+    CR -- "Makes an<br/>immutable copy" --> Rev
+    Rev -.-> RevDetails
+    Rev --> Older
+
+    %% Styling to match the image
+    style SR fill:#d2e3fc,stroke:#1a73e8,stroke-width:1px,color:#202124
+    style CR fill:#f1f3f4,stroke:#dadce0,stroke-width:1px,color:#202124
+    style Rev fill:#f1f3f4,stroke:#9aa0a6,stroke-width:1px,color:#202124
+    style Older fill:transparent,stroke:none,color:#ffffff
+    style RevDetails fill:#f1f3f4,stroke:none,color:#202124
+    style CI fill:#d2e3fc,stroke:none,color:#202124
+    style Plus fill:#137333,stroke:none,color:#ffffff
+    style SC fill:#ffffff,stroke:none,color:#202124
+
+    linkStyle 0,1,3 stroke:#ffffff,stroke-width:1.5px
+    linkStyle 2 stroke:#ffffff,stroke-width:1.5px,stroke-dasharray: 5 5
+    linkStyle 4,5 stroke:#ffffff
+```
+
+### **12.11 Serving traffic**
+
+- After a **new service revision** is created, **Cloud Run** will first **scale up the new revision** to **match** the **capacity of the current revision**.
+- Cloud Run **waits for the container instances** in that revision to **finish starting up**.
+- While this is happening, the container instances in the current revision still serves any request traffic to the service.
+- Once the container instances in the new service revision are ready, Cloud Run routes traffic to the new revision.
+- Both revisions (the “previous” revision and the “new” revision) autoscale
+independently. The containers in the previously active revision will eventually stop serving requests and become idle.
+- The new revision might have to add more containers to handle demand, and the
+previous revision will eventually remove the idle containers and scale to zero.
+- As mentioned previously, you can **gradually migrate traffic to the new revision** by **setting the percentage of requests** sent to the new revision.
+- To perform a **gradual rollout of changes to an application**, a **new service revision** can be **configured** to **receive no traffic initially**, when deployed with the `–no-traffic` option. 
+- To gradually increase the amount of traffic received by the new service revision, you can then update the service to specify an incremental percentage value.
+
+### **12.12 Pinning traffic**
+
+- You can also **pin request traffic** to a **specific service revision** rather than the latest revision, decoupling the deployment of a new revision from the migration of traffic.
+- This also means that if you add a new revision, Cloud Run will not automatically send traffic to that new revision.
+- Pinning to a revision is useful if you want to roll back to previous revision, or if you first want to test your new revision before migrating all request traffic to it.
+- This is achieved by **setting the percentage of request traffic** to the **revision** to **100**.
+- You can set this in the Google Cloud console, with the gcloud CLI, a YAML
+configuration file, or with Terraform.
+
+### **12.13 Tagging service revision**
+
+- When you **deploy a service**, you can **assign a tag to the new revision** that lets you **access the revision at a specific URL** without serving traffic.
+- You can then use that tag to gradually migrate traffic to the tagged revision, or to rollback a tagged revision.
+- A common use case for this feature is to use it for **testing** and **vetting** of a **new service revision** before it serves any traffic.
+- A **tagged revision** has its **own unique URL**, which is the **URL of the Cloud Run service** and the **name of the tag added as a prefix**. For example, if you used the tag name green on the service hello, you would test the tagged revision at the URL: `https://green---hello-xyz-uc.a.run.app`.
+- For example, you might want to tag a revision with the ID of the commit in version control that was used to create the revision.
+- After confirming that the new revision works properly, you can start migrating traffic to it using the Google Cloud console, the gcloud command line, Terraform, or a YAML file.
+
+### **12.14 Splitting traffic**
+
+- **Cloud Run** lets you specify **which service revisions** should **receive traffic**, and to specify traffic percentages that are received by a revision.
+- This feature lets you **roll back to a previous revision**, gradually roll out a revision, and **split traffic** between multiple revisions.
+- To split request traffic between multiple service revisions, you specify a percentage value. This value indicates the percentage of requests that are routed to each revision. You can configure this percentage in the Google Cloud console, with the gcloud CLI, a YAML configuration file, or with Terraform.
+- Traffic routing adjustments are not instantaneous. When you change traffic splitting configuration for revisions, all requests currently being processed will continue to completion. In flight requests will not be dropped and may be directed to either a new revision or a previous revision during the transition period.
+- By default, requests from the same client can be handled by different container
+instances in a service revision. To change this behavior, you can enable session
+affinity for a revision in Cloud Run. Session affinity is a best effort made by Cloud Run to route requests from the same client to the same revision container instance.
+- If you are splitting traffic between multiple revisions with session affinity enabled, see session affinity and traffic splitting for details on the effect of session affinity on traffic splitting.
 
 ### Summary:
-- 
+-  When deploying to Cloud Run, you can use container images that are stored
+in Artifact Registry, or Docker Hub. You can also use container images from
+other public or private registries by setting up an Artifact Registry remote
+repository. Google recommends the use of Artifact Registry.
+- To ensure that containers on Cloud Run start reliably and quickly, Cloud Run
+copies and stores the container image locally.
+- When you deploy a container image for the first time, Cloud Run creates a
+service and its first revision. There is only one container image per service.
+- Changing any configuration settings of your Cloud Run service results in the
+creation of a new revision.
+- Cloud Run lets you split traffic between service revisions based on the
+percentage of requests received by the service.
 
 ---
 
