@@ -1,6 +1,6 @@
 # Welcome
 
-I am Aura and this is my blog space to share my passions and knoweledge :)
+I am Aura and this is my blog space to share my passions and knowledge :)
 
 In my professional life I currently work as a data engineer (previously worked in data analytics/science, without an unconventional background in experimental behavioural/genetics neuroscience and research).
 
