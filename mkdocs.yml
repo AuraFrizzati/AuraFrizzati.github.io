@@ -1,4 +1,4 @@
-site_name: Aura Frizzati | Data Engineering
+site_name: Aura Frizzati | Data and Health
 site_url: https://aurafrizzati.github.io
 
 theme:
@@ -25,7 +25,11 @@ theme:
     - content.code.annotate
 
 nav:
-  - Home: index.md
+  - Home: index.md  
+  - Blog:
+      - blog/index.md
+  - Health:
+      - health/index.md
   - Deep Dives:
       - GCP Cloud Run:
           - Overview & Architecture: guides/gcp-cloud-run/index.md
@@ -35,8 +39,10 @@ nav:
       - Google Antigravity SDK:
           - Overview & Architecture: guides/google-antigravity-sdk/index.md
           - Getting Started: guides/google-antigravity-sdk/getting-started.md
-  - Blog:
-      - blog/index.md
+  - Projects:
+      - projects/index.md
+  - About me:
+      - about_me/index.md
 
 plugins:
   - search
